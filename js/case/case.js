@@ -4,6 +4,11 @@
   const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* "All work" / logo: back to the home page's work section without replaying the opening (once) */
+  $$('a[href^="index.html"]').forEach(a => a.addEventListener("click", () => {
+    try { sessionStorage.setItem("cuervos:skipOpening", "1"); } catch (_) { /* private mode: the opening just plays */ }
+  }));
+
   /* top bar turns solid once you leave the cover */
   const bar = document.querySelector(".cs-bar");
   const onScroll = () => bar.classList.toggle("is-solid", scrollY > 60);

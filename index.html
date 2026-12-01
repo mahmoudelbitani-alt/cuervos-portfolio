@@ -1509,7 +1509,13 @@ window.Hero = (() => {
   const qt = new URLSearchParams(location.search).get('t');
   let FREEZE = qt === null ? null : parseFloat(qt);
   // ?skip jumps straight to the hero (handy while working on the page)
-  const SKIP = new URLSearchParams(location.search).has('skip');
+  // the opening is skipped once when you come back from a case study (straight to #work),
+  // or with ?skip while working on the page. ?skip is then dropped from the address bar,
+  // so a refresh always plays the opening again.
+  let fromCase = false;                                                      // set by the case study's "All work" link
+  try { fromCase = sessionStorage.getItem('cuervos:skipOpening') === '1'; sessionStorage.setItem('cuervos:skipOpening', '0'); } catch (_) {}
+  const SKIP = new URLSearchParams(location.search).has('skip') || fromCase;   // one time only: a refresh plays the opening
+  if (new URLSearchParams(location.search).has('skip')) history.replaceState(null, '', location.pathname + location.hash);
   window.__openingFreeze = v => { FREEZE = v; };
 
   function frame(now) {
