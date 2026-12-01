@@ -110,11 +110,12 @@ a { color: inherit; }
 .ai__arrow { font: 900 36px/1 var(--display); color: var(--orange); }
 @media (max-width: 760px) { .ai__inputs { grid-template-columns: 1fr 1fr; } .ai__result { grid-template-columns: 1fr; } .ai__arrow { rotate: 90deg; justify-self: center; } }
 
-/* campaign posts as a fan */
-.posts { list-style: none; padding: 0; margin: 10px auto 0; position: relative; width: var(--wide); height: clamp(360px, 42vw, 560px); }
-.posts li { position: absolute; left: 50%; top: 0; width: clamp(220px, 26vw, 360px); translate: -50% 0; cursor: pointer;
+/* campaign posts as a fan — shown whole, in their real 3:4 shape (720×960), nothing cropped */
+.posts { --card: clamp(240px, 28vw, 420px); list-style: none; padding: 0; position: relative; width: var(--wide);
+  height: calc(var(--card) * 4 / 3 + 30px); margin: 10px auto 0; }
+.posts li { position: absolute; left: 50%; top: 0; width: var(--card); translate: -50% 0; cursor: pointer;
   transition: transform .7s cubic-bezier(.22,1,.36,1), opacity .5s ease, filter .5s ease; }
-.posts img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; box-shadow: 0 30px 60px -20px rgba(0,0,0,.8); }
+.posts img { width: 100%; height: auto; aspect-ratio: 720 / 960; object-fit: contain; border-radius: 8px; box-shadow: 0 30px 60px -20px rgba(0,0,0,.8); }
 .posts li[data-o="0"]  { z-index: 5; transform: none; }
 .posts li[data-o="1"]  { z-index: 4; transform: translateX(62%) scale(.84) rotate(6deg); filter: brightness(.55); }
 .posts li[data-o="-1"] { z-index: 4; transform: translateX(-62%) scale(.84) rotate(-6deg); filter: brightness(.55); }
