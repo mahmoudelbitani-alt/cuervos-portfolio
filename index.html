@@ -216,7 +216,7 @@
             case study. Replace each href="#" with its page later.
           -->
           <div class="project__cover">
-          <a class="project__media-link" href="#" data-project="hytech" tabindex="-1" aria-hidden="true">
+          <a class="project__media-link" href="hytech.html" data-project="hytech" tabindex="-1" aria-hidden="true">
             <div class="project__media">
               <video class="project__video" src="media/hytech.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
               <img src="assets/images/selected%20work/hytech/main/hytech%20main%20cover.webp"
@@ -228,13 +228,13 @@
           </div>
           <div class="project__info">
             <div class="project__text">
-              <h3 class="project__name"><a class="project__link" href="#" data-project="hytech">Hytech <span class="project__type">Commercial campaign</span></a></h3>
+              <h3 class="project__name"><a class="project__link" href="hytech.html" data-project="hytech">Hytech <span class="project__type">Commercial campaign</span></a></h3>
               <p class="project__desc">A creative campaign for High Tech Seeds, combining VFX, motion graphics, key visual design and social media visuals.</p>
             </div>
             <ul class="tags" aria-label="Hytech case studies">
-            <li><a class="tag" href="#" data-project="hytech" data-discipline="vfx">VFX</a></li>
-            <li><a class="tag" href="#" data-project="hytech" data-discipline="motion">Motion</a></li>
-            <li><a class="tag" href="#" data-project="hytech" data-discipline="design">Design</a></li>
+            <li><a class="tag" href="hytech.html#hytech-vfx" data-project="hytech" data-discipline="vfx">VFX</a></li>
+            <li><a class="tag" href="hytech.html#hytech-motion" data-project="hytech" data-discipline="motion">Motion</a></li>
+            <li><a class="tag" href="hytech.html#hytech-master" data-project="hytech" data-discipline="design">Design</a></li>
             </ul>
           </div>
         </article>
@@ -883,6 +883,11 @@ window.Hero = (() => {
     hero.classList.add('open');
     document.documentElement.classList.add('scroll');
     dispatchEvent(new Event('hero:open'));
+    // coming back from a case study (index.html?skip#work): jump to that section once the page can scroll
+    if (location.hash.length > 1) {
+      const t = document.querySelector(location.hash);
+      if (t) requestAnimationFrame(() => t.scrollIntoView());
+    }
     const fr = hero.querySelector('.frame').getBoundingClientRect();
     if (fr.top < innerHeight * 0.8) hero.querySelector('.reel').classList.add('in');
   }
