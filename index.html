@@ -883,17 +883,18 @@ window.Hero = (() => {
     hero.classList.add('open');
     document.documentElement.classList.add('scroll');
     dispatchEvent(new Event('hero:open'));
-    // coming back from a case study (index.html?skip#work): jump to that section once the page can scroll
-    if (location.hash.length > 1) {
-      const t = document.querySelector(location.hash);
-      if (t) requestAnimationFrame(() => t.scrollIntoView());
-    }
     const fr = hero.querySelector('.frame').getBoundingClientRect();
     if (fr.top < innerHeight * 0.8) hero.querySelector('.reel').classList.add('in');
   }
   function showNow() {
     hero.classList.add('instant', 'live', 'in');
     opened();
+    // only when the opening was skipped (coming back from a case study to #work): jump to that section.
+    // After the full opening the visitor stays on the hero, whatever is in the address bar.
+    if (location.hash.length > 1) {
+      const t = document.querySelector(location.hash);
+      if (t) requestAnimationFrame(() => t.scrollIntoView());
+    }
     requestAnimationFrame(() => requestAnimationFrame(() => hero.classList.remove('instant')));
   }
   function reset() {
@@ -1584,6 +1585,11 @@ window.Hero = (() => {
     cancelAnimationFrame(raf);
     t0 = 0; revealed = false;
     if (reduceMotion || SKIP) { Hero.showNow(); canvas.style.display = 'none'; soundBtn.classList.add('gone'); return; }
+    // the full opening always ends on the hero: no jumping to an old #section, and the browser
+    // must not restore the scroll position from before the refresh once the page unlocks
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    scrollTo(0, 0);
     Hero.reset();
     canvas.style.display = 'block';
     soundBtn.classList.remove('gone');
