@@ -1,0 +1,1632 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CUERVOS</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #opening { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #replay {
+    position: fixed; right: 20px; bottom: 18px; z-index: 2;
+    background: none; border: 1px solid #333; color: #777; border-radius: 20px;
+    font: 12px/1 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase;
+    padding: 8px 14px; cursor: pointer; opacity: 0; transition: opacity .4s, color .2s, border-color .2s;
+  }
+  #replay.show { opacity: 1; }
+  #replay:hover, #sound:hover { color: #ddd; border-color: #777; }
+  #sound { position: fixed; left: 20px; bottom: 18px; z-index: 2;
+    background: none; border: 1px solid #333; color: #777; border-radius: 20px;
+    font: 12px/1 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase;
+    padding: 8px 14px; cursor: pointer; transition: color .2s, border-color .2s; }
+  #sound.on { color: #bbb; }
+  #sound.gone { opacity: 0; pointer-events: none; transition: opacity .5s; }
+
+  /* ================= HERO ================= */
+  @font-face { font-family: 'Zurimono'; src: url('fonts/Zurimono.ttf') format('truetype'); font-display: block; }
+  :root { --orange: #FF5400; --yellow: #FFC600; }
+  html.scroll { overflow-x: hidden; overflow-y: auto; height: auto; }
+  html.scroll body { overflow: visible; overflow-x: clip; height: auto; }
+  /* the whole page; one design coordinate system (Artboard 2, y measured from its top) */
+  #hero {
+    position: relative; width: 100%; overflow: hidden;
+    visibility: hidden;
+    clip-path: circle(var(--r, 0px) at var(--cx, 50%) var(--cy, 50%));
+  }
+  #hero.live { visibility: visible; }
+  #hero.open { clip-path: none; }
+  .bg-orange { position: absolute; left: 0; top: 0; width: 100%; background: var(--orange); }
+  /* 1400px-wide design stage, scaled to the viewport by JS */
+  .stage { position: absolute; left: 0; top: 0; width: 1400px; height: 1050px; transform-origin: 0 0; }
+  .stage > * { position: absolute; }
+
+  .sun { left: 572px; top: 316px; width: 256px; height: 256px; border-radius: 50%; background: var(--yellow); }
+  .h-many, .h-bold, .h-idea { white-space: nowrap; line-height: 1; color: #000; text-transform: uppercase; }
+  .h-many { font-family: 'Archivo', sans-serif; font-weight: 700; letter-spacing: .005em; }
+  .h-bold, .h-idea { font-family: 'Zurimono', 'Archivo', sans-serif; letter-spacing: .005em; }
+  .mask { overflow: hidden; padding: .06em .02em; margin: -.06em -.02em; }
+  .mask > span { display: inline-block; vertical-align: top; }
+  /* the crow on the peak: five looks stacked in the exact same spot, swapping one after another */
+  .crow { left: 525.5px; top: 375px; width: 351px; aspect-ratio: 702 / 790; transform-origin: 50% 96%; }
+  .crow img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0;
+    transform: translateY(10px) scale(.98); transform-origin: 50% 100%;
+    transition: opacity .22s ease, transform .35s cubic-bezier(.3,1.5,.5,1); }
+  .crow img.on { opacity: 1; transform: none; }
+  .logo { left: 97px; top: 79px; width: 150px; }
+  nav a, .copy, .btn { font-family: 'Montserrat', sans-serif; color: #000; text-decoration: none; }
+  /* nav: right edge on the design's column (x 1275), centred on the logo */
+  nav { right: 125px; top: 85px; display: flex; gap: 40px; }
+  nav a { position: relative; font-weight: 500; font-size: 19px; line-height: 1; letter-spacing: .02em; white-space: nowrap; }
+  nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; background: #000;
+    transform: scaleX(0); transform-origin: left; transition: transform .35s cubic-bezier(.6,0,.2,1); }
+  nav a:hover::after { transform: scaleX(1); }
+  /* two-line hook, sitting just above View Showreel */
+  /* bottom-anchored so "Show more" opens upwards, into the empty orange, never over the button */
+  .copy { left: 129px; bottom: 308px; width: 400px; font-weight: 400; font-size: 20px; line-height: 1.35; }
+  .copy p { margin: 0; }
+  .copy__more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .5s cubic-bezier(.2,.8,.2,1), opacity .4s ease; opacity: 0; }
+  .copy__more > div { overflow: hidden; }
+  .copy__more p { padding-top: 10px; }
+  .copy.open .copy__more { grid-template-rows: 1fr; opacity: 1; }
+  .copy__toggle { margin-top: 8px; padding: 0; border: 0; background: none; cursor: pointer; color: #000;
+    font: 600 15px/1 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase;
+    display: inline-flex; align-items: center; gap: 8px; border-bottom: 1.5px solid currentColor; padding-bottom: 3px; }
+  .copy__toggle::after { content: '+'; font-size: 18px; line-height: 1; transition: transform .3s ease; }
+  .copy.open .copy__toggle::after { transform: rotate(45deg); }
+  .copy__toggle:hover { opacity: .7; }
+  .btn { width: 251px; height: 54px; background: #000; color: var(--orange); font-weight: 500; font-size: 25px;
+    display: flex; align-items: center; justify-content: center; letter-spacing: .005em;
+    transition: background .25s, color .25s, transform .25s; }
+  .btn:hover { background: var(--yellow); color: #000; transform: translateY(-3px); }
+  .btn-reel { left: 128px; top: 762px; }
+  .btn-work { left: 1023px; top: 761px; }
+  .mountains { position: absolute; pointer-events: none; z-index: 1; }
+  /* the crow (and the rest of the hero) sit in front of the mountain, so it stands ON the peak */
+  #hero > .stage:not(.reel) { z-index: 2; }
+  #hero > .mtn-fade { z-index: 1; }
+  #hero > .stage.reel { z-index: 3; }
+  /* black fade over the lower mountain so the Showreel sits on dark ground (top/height set by JS) */
+  .mtn-fade { position: absolute; left: 0; width: 100%; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,.55) 35%, rgba(0,0,0,.88) 65%, #000 100%); }
+  .ref { left: 0; top: 0; width: 1400px; opacity: .5; pointer-events: none; z-index: 9; display: none; }
+  .show-ref .ref { display: block; }
+
+  /* entrance — everything waits for #hero.in */
+  .enter { opacity: 0; transform: translateY(24px); transition: opacity .8s ease, transform 1s cubic-bezier(.2,.8,.2,1); }
+  .mask > span { transform: translateY(105%); transition: transform 1s cubic-bezier(.7,0,.15,1); }
+  .mountains { transform: translateY(60%); transition: transform 1.3s cubic-bezier(.2,.8,.2,1); }
+  /* rises onto the peak once the mountain is in place */
+  .crow { opacity: 0; transform: translateY(18%); transition: opacity .45s ease, transform 1s cubic-bezier(.25,1.25,.45,1); }
+  #hero.in .enter, #hero.in .crow { opacity: 1; transform: none; }
+  #hero.in .stage:not(.reel) .mask > span, #hero.in .mountains { transform: none; }
+  #hero.in .mountains { transition-delay: .05s; }
+  #hero.in .h-many > span { transition-delay: .2s; }
+  #hero.in .h-bold > span { transition-delay: .32s; }
+  #hero.in .h-idea > span { transition-delay: .5s; }
+  #hero.in .crow { transition-delay: .95s; }
+  #hero.in .logo, #hero.in nav a { transition-delay: .85s; }
+  #hero.in nav a:nth-child(2) { transition-delay: .92s; }
+  #hero.in nav a:nth-child(3) { transition-delay: .99s; }
+  #hero.in .copy { transition-delay: 1s; }
+  #hero.in .btn-reel { transition-delay: 1.1s; }
+  #hero.in .btn-work { transition-delay: 1.18s; }
+  #hero.in .btn:hover { transition-delay: 0s; }
+  .instant * { transition: none !important; }
+
+  /* ================= SHOWREEL ================= */
+  .stage.reel { height: 1000px; pointer-events: none; }
+  .stage.reel > * { pointer-events: auto; }
+  .r-title, .f-cuervos, .f-reel { white-space: nowrap; line-height: 1; color: var(--orange);
+    font-family: 'Zurimono', 'Archivo', sans-serif; text-transform: uppercase; letter-spacing: .005em; }
+  .frame { left: 157px; top: 1243px; width: 1087px; height: 613px; background: #000;
+    overflow: hidden; }
+  .frame > * { position: absolute; }
+  .frame .poster { inset: 0; transition: opacity .5s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
+  .frame .poster > * { position: absolute; }
+  .tvs { left: 288px; top: 150px; width: 503px; transform-origin: 50% 100%; transition: transform .6s cubic-bezier(.3,1.4,.5,1); }
+  .frame video { inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000;
+    opacity: 0; pointer-events: none; transition: opacity .5s ease; }
+  .frame.playing video { opacity: 1; pointer-events: auto; }
+  .frame.playing .poster { opacity: 0; transform: scale(.96); pointer-events: none; }
+  /* sound icon on the reel (styles in css/sections.css → .snd); shown while it plays */
+  .frame .frame-sound { right: 22px; bottom: 74px; z-index: 4; display: none; transform-origin: 100% 100%; }
+  .frame.playing .frame-sound { display: grid; }
+
+  /* reveal on scroll */
+  .reel .r-title > span { transform: translateY(105%); transition: transform 1s cubic-bezier(.7,0,.15,1); }
+  .reel .frame { clip-path: inset(0 0 100% 0); transition: clip-path 1.1s cubic-bezier(.7,0,.15,1) .15s; }
+  .reel .f-cuervos > span, .reel .f-reel > span { transform: translateY(105%); transition: transform 1s cubic-bezier(.7,0,.15,1); }
+  .reel .tvs { opacity: 0; translate: 0 60px; transition: opacity .6s ease .9s, translate 1s cubic-bezier(.2,.8,.2,1) .9s, transform .6s cubic-bezier(.3,1.4,.5,1); }
+  .reel.in .r-title > span, .reel.in .f-cuervos > span, .reel.in .f-reel > span { transform: none; }
+  .reel.in .frame { clip-path: inset(0 0 0 0); }
+  .reel.in .f-cuervos > span { transition-delay: .55s; }
+  .reel.in .f-reel > span { transition-delay: .68s; }
+  .reel.in .tvs { opacity: 1; translate: 0 0; }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Montserrat:wght@300;500&display=block" rel="stylesheet">
+<link rel="stylesheet" href="css/sections.css?v=10">
+<script>
+  // ported sections: hide animated bits only when JS + motion are on (same as the original site)
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.documentElement.classList.add("motion");
+    setTimeout(function () { if (!window.gsap) document.documentElement.classList.remove("motion"); }, 2500);
+  }
+</script>
+</head>
+<body>
+<main id="hero" aria-label="Cuervos">
+  <div class="bg-orange"></div>
+  <div class="stage">
+    <div class="sun"></div>
+    <div class="h-bold mask" data-fit="326,335,747"><span>One bold</span></div>
+    <div class="h-many mask" data-fit="474,266,452"><span>Many forms.</span></div>
+    <div class="h-idea mask" data-fit="890,465,172"><span>idea.</span></div>
+    <div class="crow" aria-hidden="true">
+      <!-- order alternates plain / dressed so two outfits never come back to back -->
+      <img class="on" src="hero/crows/1-print.png" alt="">
+      <img src="hero/crows/3-raincoat.png" alt="">
+      <img src="hero/crows/2-natural.png" alt="">
+      <img src="hero/crows/4-puffer.png" alt="">
+      <img src="hero/crows/5-prismatic.png" alt="">
+    </div>
+    <img class="logo enter" src="hero/logo.png" alt="Cuervos advertising agency">
+    <nav>
+      <a class="enter" href="#about">About us</a>
+      <a class="enter" href="#work">work</a>
+      <a class="enter" href="#contact">contact us</a>
+    </nav>
+    <div class="copy enter">
+      <p>Everyone sees the banana yellow.<br>We see it red.</p>
+      <div class="copy__more" id="copy-more"><div><p>Every brief comes in with a fact, and we question it until something better shows up. Creative studio, production and post under one roof, for six years across Egypt, KSA and UAE.</p></div></div>
+      <button class="copy__toggle" type="button" aria-expanded="false" aria-controls="copy-more">Show more</button>
+    </div>
+    <a class="btn btn-reel enter" href="#showreel">View Showreel</a>
+    <a class="btn btn-work enter" href="#work">explore work</a>
+    <img class="ref" src="hero/_ref.png" alt="" loading="lazy">
+  </div>
+  <img class="mountains" src="hero/mountain-hq.webp?v=2" alt="">
+  <div class="mtn-fade" aria-hidden="true"></div>
+
+  <!-- SHOWREEL (same design coordinates, continues under the mountains) -->
+  <section class="stage reel" id="showreel" aria-label="Showreel">
+    <div class="frame">
+      <div class="poster">
+        <div class="f-cuervos mask" data-fit="302,95,481"><span>Cuervos</span></div>
+        <div class="f-reel mask" data-fit="251,184,584"><span>Showreel</span></div>
+        <img class="tvs" src="hero/reel-tvs.png" alt="">
+      </div>
+      <video src="media/showreel.mp4" preload="auto" playsinline muted loop controls aria-label="Cuervos showreel"></video>
+      <button class="snd frame-sound" type="button" aria-label="Turn sound on" aria-pressed="false"><svg class="snd__off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="snd__on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </div>
+  </section>
+</main>
+
+<!-- ============ PORTED FROM D:/portfolio claude (Selected work → Contact) ============ -->
+<div class="ext">
+    <!-- ============ SELECTED WORK ============ -->
+    <section class="work" id="work" aria-labelledby="work-title">
+      <div class="container">
+        <h2 class="work__title" id="work-title" data-split>Selected work</h2>
+
+        <article class="project">
+          <!--
+            LINKS: the image + name open the Hytech overview; each tag opens that stage's
+            case study. Replace each href="#" with its page later.
+          -->
+          <div class="project__cover">
+          <a class="project__media-link" href="#" data-project="hytech" tabindex="-1" aria-hidden="true">
+            <div class="project__media">
+              <video class="project__video" src="media/hytech.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
+              <img src="assets/images/selected%20work/hytech/main/hytech%20main%20cover.webp"
+                   alt="Hytech campaign key visual: a farmer sitting on a truck full of seed bags, surrounded by villagers and a cow"
+                   width="4198" height="2363" loading="lazy" decoding="async">
+            </div>
+          </a>
+          <button class="snd" type="button" aria-label="Turn sound on" aria-pressed="false"><svg class="snd__off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="snd__on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+          </div>
+          <div class="project__info">
+            <div class="project__text">
+              <h3 class="project__name"><a class="project__link" href="#" data-project="hytech">Hytech <span class="project__type">Commercial campaign</span></a></h3>
+              <p class="project__desc">A creative campaign for High Tech Seeds, combining VFX, motion graphics, key visual design and social media visuals.</p>
+            </div>
+            <ul class="tags" aria-label="Hytech case studies">
+            <li><a class="tag" href="#" data-project="hytech" data-discipline="vfx">VFX</a></li>
+            <li><a class="tag" href="#" data-project="hytech" data-discipline="motion">Motion</a></li>
+            <li><a class="tag" href="#" data-project="hytech" data-discipline="design">Design</a></li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="project">
+          <!--
+            LINKS: the image + name open the Jameel Finance overview; each tag opens that stage's
+            case study. Replace each href="#" with its page later.
+          -->
+          <div class="project__cover">
+          <a class="project__media-link" href="#" data-project="jameel" tabindex="-1" aria-hidden="true">
+            <div class="project__media">
+              <video class="project__video" src="media/jameel.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
+              <img src="assets/images/selected%20work/jaameel/main/jameel%20main%20cover.webp"
+                   alt="Jameel Finance campaign key visual: a smiling man holding a toy car in a busy office"
+                   width="1920" height="1080" loading="lazy" decoding="async">
+            </div>
+          </a>
+          <button class="snd" type="button" aria-label="Turn sound on" aria-pressed="false"><svg class="snd__off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="snd__on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+          </div>
+          <div class="project__info">
+            <div class="project__text">
+              <h3 class="project__name"><a class="project__link" href="#" data-project="jameel">Jameel Finance <span class="project__type">Commercial campaign</span></a></h3>
+              <p class="project__desc">A creative campaign for Jameel, combining VFX, motion graphics, key visual design and social media visuals.</p>
+            </div>
+            <ul class="tags" aria-label="Jameel Finance case studies">
+            <li><a class="tag" href="#" data-project="jameel" data-discipline="art-direction">Art direction</a></li>
+            <li><a class="tag" href="#" data-project="jameel" data-discipline="design">Design</a></li>
+            <li><a class="tag" href="#" data-project="jameel" data-discipline="vfx">VFX</a></li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ MASTER VISUALS ============ -->
+    <!--
+      IMAGES: drop 16:9 files into assets/images/master visuals/ named 01.webp, 02.webp, … (add more <li> items to show more)
+      (1920×1080 or bigger). Until a file exists, its frame shows a placeholder.
+      LINKS: replace href="#" with the case-study page later. Edit "Project title" / "Key visual" per item.
+    -->
+    <section class="mv" id="visuals" aria-roledescription="carousel" aria-labelledby="mv-title">
+      <div class="mv__head container">
+        <h2 class="mv__title" id="mv-title" data-split>Master visuals</h2>
+      </div>
+
+      <div class="mv__viewport">
+        <ul class="mv__track">
+          <li class="mv__item" role="group" aria-roledescription="slide" aria-label="1 of 4">
+            <a class="mv__link" href="#" data-visual="visual-01">
+              <figure class="mv__frame">
+                <span class="mv__placeholder" aria-hidden="true">Visual 01</span>
+                <img src="assets/images/master%20visuals/01.webp"
+                     alt="Master visual 01" width="1920" height="1080"
+                     loading="lazy" decoding="async" onerror="this.remove()">
+              </figure>
+              <span class="mv__caption">
+                <span class="mv__name">Project title</span>
+                <span class="mv__type">Key visual</span>
+              </span>
+            </a>
+          </li>
+          <li class="mv__item" role="group" aria-roledescription="slide" aria-label="2 of 4">
+            <a class="mv__link" href="#" data-visual="visual-02">
+              <figure class="mv__frame">
+                <span class="mv__placeholder" aria-hidden="true">Visual 02</span>
+                <img src="assets/images/master%20visuals/02.webp"
+                     alt="Master visual 02" width="1920" height="1080"
+                     loading="lazy" decoding="async" onerror="this.remove()">
+              </figure>
+              <span class="mv__caption">
+                <span class="mv__name">Project title</span>
+                <span class="mv__type">Key visual</span>
+              </span>
+            </a>
+          </li>
+          <li class="mv__item" role="group" aria-roledescription="slide" aria-label="3 of 4">
+            <a class="mv__link" href="#" data-visual="visual-03">
+              <figure class="mv__frame">
+                <span class="mv__placeholder" aria-hidden="true">Visual 03</span>
+                <img src="assets/images/master%20visuals/03.webp"
+                     alt="Master visual 03" width="1920" height="1080"
+                     loading="lazy" decoding="async" onerror="this.remove()">
+              </figure>
+              <span class="mv__caption">
+                <span class="mv__name">Project title</span>
+                <span class="mv__type">Key visual</span>
+              </span>
+            </a>
+          </li>
+          <li class="mv__item" role="group" aria-roledescription="slide" aria-label="4 of 4">
+            <a class="mv__link" href="#" data-visual="visual-04">
+              <figure class="mv__frame">
+                <span class="mv__placeholder" aria-hidden="true">Visual 04</span>
+                <img src="assets/images/master%20visuals/04.webp"
+                     alt="Master visual 04" width="1920" height="1080"
+                     loading="lazy" decoding="async" onerror="this.remove()">
+              </figure>
+              <span class="mv__caption">
+                <span class="mv__name">Project title</span>
+                <span class="mv__type">Key visual</span>
+              </span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="mv__controls container">
+        <button class="mv__arrow mv__prev" type="button" aria-label="Previous visual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <p class="mv__info" aria-live="polite">
+          <span class="mv__info-name">Project title</span>
+          <span class="mv__info-type">Key visual</span>
+        </p>
+        <button class="mv__arrow mv__next" type="button" aria-label="Next visual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </section>
+    <!-- ============ SOCIAL MEDIA ============ -->
+    <!--
+      GRIDS: one phone per brand. Put each brand's 12 posts (4:5, 1080×1350 or bigger) in
+      assets/images/social media/brand-1/ … brand-3/ named 01.webp … 12.webp (order = grid order,
+      top-left first). Edit the brand name, mood line and swatch colours (--c) per phone.
+      Clicking a design opens it full-size; ← → flips through that brand's 12.
+    -->
+    <section class="sm" id="social" aria-labelledby="sm-title">
+      <div class="sm__head container">
+        <h2 class="sm__title" id="sm-title" data-split>Social media</h2>
+        <p class="sm__lede" data-anim="fade-up">Full Instagram grids, twelve posts and one mood per brand.</p>
+      </div>
+
+      <div class="sm__stage">
+        <figure class="phone phone--left" data-brand="Morai Lounge">
+          <div class="phone__body">
+            <span class="phone__island" aria-hidden="true"></span>
+            <div class="phone__screen">
+              <div class="phone__feed profile">
+                <div class="profile__head">
+                  <span class="profile__avatar profile__avatar--morai" aria-hidden="true"></span>
+                  <span class="profile__text">
+                    <span class="profile__name">Morai Lounge</span>
+                    <span class="profile__mood">Fine dining by the Nile</span>
+                  </span>
+                </div>
+                <ul class="profile__grid" aria-label="Morai Lounge: 12 designs">
+                  <li>
+                    <button class="tile" type="button" data-index="0" aria-label="Open design 1 of 12, Morai Lounge">
+                      <span class="tile__placeholder" aria-hidden="true">01</span>
+                      <img src="assets/images/social%20media/brand-1/01.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="1" aria-label="Open design 2 of 12, Morai Lounge">
+                      <span class="tile__placeholder" aria-hidden="true">02</span>
+                      <img src="assets/images/social%20media/brand-1/02.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="2" aria-label="Open design 3 of 12, Morai Lounge">
+                      <span class="tile__placeholder" aria-hidden="true">03</span>
+                      <img src="assets/images/social%20media/brand-1/03.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="3" aria-label="Open design 4 of 12, Morai Lounge">
+                      <span class="tile__placeholder" aria-hidden="true">04</span>
+                      <img src="assets/images/social%20media/brand-1/04.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="4" aria-label="Open design 5 of 12, Morai Lounge">
+                      <span class="tile__placeholder" aria-hidden="true">05</span>
+                      <img src="assets/images/social%20media/brand-1/05.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="5" aria-label="Open design 6 of 12, Morai Lounge">
+                      <span class="tile__placeholder" aria-hidden="true">06</span>
+                      <img src="assets/images/social%20media/brand-1/06.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="6" aria-label="Open design 7 of 12, Morai Lounge">
+                      <span class="tile__placeholder" aria-hidden="true">07</span>
+                      <img src="assets/images/social%20media/brand-1/07.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="7" aria-label="Open design 8 of 12, Morai Lounge">
+                      <span class="tile__placeholder" aria-hidden="true">08</span>
+                      <img src="assets/images/social%20media/brand-1/08.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="8" aria-label="Open design 9 of 12, Morai Lounge">
+                      <span class="tile__placeholder" aria-hidden="true">09</span>
+                      <img src="assets/images/social%20media/brand-1/09.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="9" aria-label="Open design 10 of 12, Morai Lounge">
+                      <span class="tile__placeholder" aria-hidden="true">10</span>
+                      <img src="assets/images/social%20media/brand-1/10.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="10" aria-label="Open design 11 of 12, Morai Lounge">
+                      <span class="tile__placeholder" aria-hidden="true">11</span>
+                      <img src="assets/images/social%20media/brand-1/11.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="11" aria-label="Open design 12 of 12, Morai Lounge">
+                      <span class="tile__placeholder" aria-hidden="true">12</span>
+                      <img src="assets/images/social%20media/brand-1/12.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <figcaption class="brand">
+            <span class="brand__name">Morai Lounge</span>
+            <span class="brand__palette" aria-label="Mood colours"><span class="swatch" style="--c:#0a1a52"></span><span class="swatch" style="--c:#1f3f9e"></span><span class="swatch" style="--c:#d8c79f"></span><span class="swatch" style="--c:#c9862f"></span></span>
+          </figcaption>
+        </figure>
+        <figure class="phone phone--center" data-brand="Attics">
+          <div class="phone__body">
+            <span class="phone__island" aria-hidden="true"></span>
+            <div class="phone__screen">
+              <div class="phone__feed profile">
+                <div class="profile__head">
+                  <span class="profile__avatar profile__avatar--attics" aria-hidden="true"></span>
+                  <span class="profile__text">
+                    <span class="profile__name">Attics</span>
+                    <span class="profile__mood">Kitchens built around you</span>
+                  </span>
+                </div>
+                <ul class="profile__grid" aria-label="Attics: 12 designs">
+                  <li>
+                    <button class="tile" type="button" data-index="0" aria-label="Open design 1 of 12, Attics">
+                      <span class="tile__placeholder" aria-hidden="true">01</span>
+                      <img src="assets/images/social%20media/brand-2/01.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="1" aria-label="Open design 2 of 12, Attics">
+                      <span class="tile__placeholder" aria-hidden="true">02</span>
+                      <img src="assets/images/social%20media/brand-2/02.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="2" aria-label="Open design 3 of 12, Attics">
+                      <span class="tile__placeholder" aria-hidden="true">03</span>
+                      <img src="assets/images/social%20media/brand-2/03.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="3" aria-label="Open design 4 of 12, Attics">
+                      <span class="tile__placeholder" aria-hidden="true">04</span>
+                      <img src="assets/images/social%20media/brand-2/04.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="4" aria-label="Open design 5 of 12, Attics">
+                      <span class="tile__placeholder" aria-hidden="true">05</span>
+                      <img src="assets/images/social%20media/brand-2/05.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="5" aria-label="Open design 6 of 12, Attics">
+                      <span class="tile__placeholder" aria-hidden="true">06</span>
+                      <img src="assets/images/social%20media/brand-2/06.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="6" aria-label="Open design 7 of 12, Attics">
+                      <span class="tile__placeholder" aria-hidden="true">07</span>
+                      <img src="assets/images/social%20media/brand-2/07.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="7" aria-label="Open design 8 of 12, Attics">
+                      <span class="tile__placeholder" aria-hidden="true">08</span>
+                      <img src="assets/images/social%20media/brand-2/08.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="8" aria-label="Open design 9 of 12, Attics">
+                      <span class="tile__placeholder" aria-hidden="true">09</span>
+                      <img src="assets/images/social%20media/brand-2/09.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="9" aria-label="Open design 10 of 12, Attics">
+                      <span class="tile__placeholder" aria-hidden="true">10</span>
+                      <img src="assets/images/social%20media/brand-2/10.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="10" aria-label="Open design 11 of 12, Attics">
+                      <span class="tile__placeholder" aria-hidden="true">11</span>
+                      <img src="assets/images/social%20media/brand-2/11.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="11" aria-label="Open design 12 of 12, Attics">
+                      <span class="tile__placeholder" aria-hidden="true">12</span>
+                      <img src="assets/images/social%20media/brand-2/12.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <figcaption class="brand">
+            <span class="brand__name">Attics</span>
+            <span class="brand__palette" aria-label="Mood colours"><span class="swatch" style="--c:#e8d9bf"></span><span class="swatch" style="--c:#d0654a"></span><span class="swatch" style="--c:#8b5a33"></span><span class="swatch" style="--c:#8f9b86"></span></span>
+          </figcaption>
+        </figure>
+        <figure class="phone phone--right" data-brand="Testify Tech">
+          <div class="phone__body">
+            <span class="phone__island" aria-hidden="true"></span>
+            <div class="phone__screen">
+              <div class="phone__feed profile">
+                <div class="profile__head">
+                  <span class="profile__avatar profile__avatar--testify" aria-hidden="true"></span>
+                  <span class="profile__text">
+                    <span class="profile__name">Testify Tech</span>
+                    <span class="profile__mood">Software that fits reality</span>
+                  </span>
+                </div>
+                <ul class="profile__grid" aria-label="Testify Tech: 12 designs">
+                  <li>
+                    <button class="tile" type="button" data-index="0" aria-label="Open design 1 of 12, Testify Tech">
+                      <span class="tile__placeholder" aria-hidden="true">01</span>
+                      <img src="assets/images/social%20media/brand-3/01.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="1" aria-label="Open design 2 of 12, Testify Tech">
+                      <span class="tile__placeholder" aria-hidden="true">02</span>
+                      <img src="assets/images/social%20media/brand-3/02.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="2" aria-label="Open design 3 of 12, Testify Tech">
+                      <span class="tile__placeholder" aria-hidden="true">03</span>
+                      <img src="assets/images/social%20media/brand-3/03.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="3" aria-label="Open design 4 of 12, Testify Tech">
+                      <span class="tile__placeholder" aria-hidden="true">04</span>
+                      <img src="assets/images/social%20media/brand-3/04.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="4" aria-label="Open design 5 of 12, Testify Tech">
+                      <span class="tile__placeholder" aria-hidden="true">05</span>
+                      <img src="assets/images/social%20media/brand-3/05.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="5" aria-label="Open design 6 of 12, Testify Tech">
+                      <span class="tile__placeholder" aria-hidden="true">06</span>
+                      <img src="assets/images/social%20media/brand-3/06.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="6" aria-label="Open design 7 of 12, Testify Tech">
+                      <span class="tile__placeholder" aria-hidden="true">07</span>
+                      <img src="assets/images/social%20media/brand-3/07.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="7" aria-label="Open design 8 of 12, Testify Tech">
+                      <span class="tile__placeholder" aria-hidden="true">08</span>
+                      <img src="assets/images/social%20media/brand-3/08.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="8" aria-label="Open design 9 of 12, Testify Tech">
+                      <span class="tile__placeholder" aria-hidden="true">09</span>
+                      <img src="assets/images/social%20media/brand-3/09.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="9" aria-label="Open design 10 of 12, Testify Tech">
+                      <span class="tile__placeholder" aria-hidden="true">10</span>
+                      <img src="assets/images/social%20media/brand-3/10.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="10" aria-label="Open design 11 of 12, Testify Tech">
+                      <span class="tile__placeholder" aria-hidden="true">11</span>
+                      <img src="assets/images/social%20media/brand-3/11.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                  <li>
+                    <button class="tile" type="button" data-index="11" aria-label="Open design 12 of 12, Testify Tech">
+                      <span class="tile__placeholder" aria-hidden="true">12</span>
+                      <img src="assets/images/social%20media/brand-3/12.webp" alt=""
+                           width="1080" height="1350" loading="lazy" decoding="async" onerror="this.remove()">
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <figcaption class="brand">
+            <span class="brand__name">Testify Tech</span>
+            <span class="brand__palette" aria-label="Mood colours"><span class="swatch" style="--c:#3fb6c0"></span><span class="swatch" style="--c:#0c2b31"></span><span class="swatch" style="--c:#f08a2c"></span><span class="swatch" style="--c:#0a1215"></span></span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+  <!-- ============ CONTACT ============ -->
+  <footer class="contact" id="contact" aria-labelledby="contact-title">
+    <div class="container contact__inner">
+      <h2 class="contact__title" id="contact-title">
+        <span class="line"><span>Bring us your</span></span>
+        <span class="line"><span>yellow banana.</span></span>
+      </h2>
+      <p class="contact__lede" data-anim="fade-up">We'll send it back red.</p>
+
+      <!-- links are filled from CONTACT at the top of js/sections.js (email, WhatsApp, Instagram) -->
+      <div class="contact__cta" data-anim="fade-up">
+        <a class="contact__brief" href="#" data-contact="brief">Send a brief</a>
+      </div>
+
+      <ul class="contact__links" data-anim="stagger">
+        <li><a href="#" data-contact="email">Email</a></li>
+        <li><a href="#" data-contact="whatsapp">WhatsApp</a></li>
+        <li><a href="#" data-contact="instagram">Instagram</a></li>
+        <li><span>Egypt</span></li>
+        <li><span>KSA</span></li>
+        <li><span>UAE</span></li>
+      </ul>
+
+      <!-- social icons: set each link in CONTACT.social (js/sections.js) -->
+      <ul class="socials contact__socials" data-anim="fade-up" aria-label="Cuervos on social media">
+              <li>
+                <a href="#" aria-label="Behance" data-social="behance">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h5.2c2 0 3.3 1 3.3 2.7 0 1.1-.6 1.9-1.5 2.3 1.3.3 2 1.3 2 2.6 0 2-1.5 3.4-3.7 3.4H3V6zm2.3 1.9v2.6h2.6c.9 0 1.4-.5 1.4-1.3s-.5-1.3-1.4-1.3H5.3zm0 4.4v3h2.9c1 0 1.6-.6 1.6-1.5s-.6-1.5-1.6-1.5H5.3zM15 7h5v1.3h-5V7zm2.6 2.6c2.3 0 3.6 1.6 3.4 4.3h-5.3c.1 1.2.8 1.8 1.9 1.8.8 0 1.3-.3 1.6-.9h1.7c-.4 1.5-1.6 2.4-3.3 2.4-2.3 0-3.8-1.5-3.8-3.8s1.5-3.8 3.8-3.8zm-1.8 3h3.4c-.1-1-.7-1.6-1.6-1.6-1 0-1.6.6-1.8 1.6z"/></svg>
+                </a>
+              </li>
+              <li>
+                <a href="#" aria-label="LinkedIn" data-social="linkedin">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h3v10H5V9zm1.5-4.5a1.7 1.7 0 110 3.5 1.7 1.7 0 010-3.5zM10 9h2.9v1.4c.4-.8 1.4-1.6 2.9-1.6 3.1 0 3.7 2 3.7 4.7V19h-3v-4.9c0-1.2 0-2.6-1.6-2.6s-1.9 1.2-1.9 2.5v5H10V9z"/></svg>
+                </a>
+              </li>
+              <li>
+                <a href="#" aria-label="Instagram" data-social="instagram">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.8" cy="7.2" r=".6" fill="currentColor" stroke="none"/></svg>
+                </a>
+              </li>
+              <li>
+                <a href="#" aria-label="Facebook" data-social="facebook">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-7.5H16l.4-3h-2.9V8.7c0-.9.3-1.5 1.5-1.5h1.5V4.5c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.3H8v3h2.6V21h2.9z"/></svg>
+                </a>
+              </li>
+            </ul>
+
+      <!-- (mask paths are relative to css/sections.css, where they are used) -->
+      <!-- two crows flying across the contact block on their own loops (wings beating);
+           drawn orange with mix-blend-mode: difference so they always contrast with the background -->
+      <div class="cfly" aria-hidden="true">
+        <div class="cfly__crow cfly__crow--a"><div class="cfly__axis" style="--a:24.4deg"><div class="cfly__flap"><span class="cfly__shape" style="--src:url(../assets/crows/crow-flying-up.svg);aspect-ratio:1565/989"></span></div></div></div>
+        <div class="cfly__crow cfly__crow--b"><div class="cfly__axis" style="--a:-158.25deg"><div class="cfly__flap"><span class="cfly__shape" style="--src:url(../assets/crows/crow-flying-down.svg);aspect-ratio:1572/982"></span></div></div></div>
+      </div>
+      <div class="contact__bottom">
+        <p>© <span id="year">2026</span> Cuervos Advertising Agency</p>
+        <a class="contact__top" href="#top">
+          Back to top
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+        </a>
+      </div>
+    </div>
+  </footer>
+</div>
+
+  <!-- ============ DESIGN VIEWER (opens when a grid design is clicked) ============ -->
+  <dialog class="lb" aria-label="Design viewer">
+    <div class="lb__top">
+      <p class="lb__meta"><span class="lb__brand"></span> <span class="lb__count"></span></p>
+      <button class="lb__close" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="lb__stage">
+      <button class="lb__arrow lb__prev" type="button" aria-label="Previous design">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="lb__frame">
+        <img class="lb__img" alt="">
+        <span class="lb__placeholder" aria-hidden="true"></span>
+      </div>
+      <button class="lb__arrow lb__next" type="button" aria-label="Next design">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </dialog>
+<canvas id="opening"></canvas>
+<button id="replay" type="button">Replay</button>
+<button id="sound" type="button">Sound off</button>
+
+<script>
+/* ================= HERO LAYOUT + REVEAL ================= */
+window.Hero = (() => {
+  const hero = document.getElementById('hero');
+  const stages = hero.querySelectorAll('.stage');
+  const mtn = hero.querySelector('.mountains');
+  const bg = hero.querySelector('.bg-orange');
+  const fade = hero.querySelector('.mtn-fade');
+  const sun = hero.querySelector('.sun');
+  const DW = 1400;                // design width
+  const VIEW_H = 880;             // design height that must fit on the first screen (down to the buttons)
+  const PAGE_H = 1900;            // design height of the hero page (hero + showreel, a little air under the frame)
+  const ORANGE_H = 1392;          // design y where the orange turns black (under the mountains)
+  // mountain-hq.webp (3200x1360, cut out of its white sky). Its summit plateau sits at
+  // (53%, 5%) of the image; that point goes right under the crow's feet (design x 690.5,
+  // feet bottom 759) and a few px higher so the toes sink into the rock instead of floating.
+  // BASE_W = mountain width in design px (sets how big it looks next to the crow).
+  // (fine-tuned by measuring the rock under each foot: toes rest on the summit, none float)
+  const M = { w: 3200, h: 1360, peakX: 0.53, peakY: 0.05, stageX: 699, stageY: 739, BASE_W: 1700 };
+  const SHIFT_Y = -45;            // design px: lifts the whole page (nav, headline, crow, buttons) up
+  let L = { u: 1, left: 0, top: 0 };
+
+  function fitText() {
+    const m = document.createElement('canvas').getContext('2d');
+    hero.querySelectorAll('[data-fit]').forEach(el => {
+      const [x, y, w] = el.dataset.fit.split(',').map(Number);
+      const span = el.firstElementChild;
+      el.style.fontSize = '100px';
+      const size = 100 * w / span.getBoundingClientRect().width * L.u;  // rect is scaled by u
+      el.style.fontSize = size + 'px';
+      const cs = getComputedStyle(el);
+      m.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+      const tm = m.measureText('H');
+      const asc = tm.fontBoundingBoxAscent, desc = tm.fontBoundingBoxDescent;
+      const baseline = (size - (asc + desc)) / 2 + asc;
+      el.style.left = x + 'px';
+      el.style.top = (y - (baseline - tm.actualBoundingBoxAscent)) + 'px';
+    });
+  }
+
+  function layout() {
+    const vw = document.documentElement.clientWidth, vh = innerHeight;
+    const u = Math.min(vw / DW, vh / VIEW_H);
+    const left = (vw - DW * u) / 2;
+    L = { u, left, vw, vh };
+    const top = SHIFT_Y * u;      // whole design moved up a bit
+    L.top = top;
+    stages.forEach(s => s.style.transform = `translate(${left}px,${top}px) scale(${u})`);
+    // mountains: always span the full width, peak stays under the crow
+    // as wide as BASE_W, but never narrower than the screen on either side of the peak
+    const peakScreenX = left + M.stageX * u;
+    const mw = Math.max(M.BASE_W * u, (peakScreenX + 20) / M.peakX, (vw - peakScreenX + 20) / (1 - M.peakX));
+    const mh = mw * M.h / M.w;
+    const mTop = top + M.stageY * u - M.peakY * mh;
+    mtn.style.width = mw + 'px';
+    mtn.style.left = (peakScreenX - M.peakX * mw) + 'px';
+    mtn.style.top = mTop + 'px';
+    bg.style.height = Math.max(top + ORANGE_H * u, mTop + mh * 0.62) + 'px';   // the left slope meets the edge at 57%
+    // ends a little under the Showreel frame (the stretched mountain image below is cut off — it's black there)
+    hero.style.height = Math.max(vh, top + PAGE_H * u) + 'px';
+    // fade: clear on the first screen, black by the time the Showreel frame starts, black below
+    // starts under the orange sky (below the side ridges) so the orange never gets muddy
+    const fadeTop = Math.max(Math.min(vh, top + 900 * u), mTop + 0.45 * mh);    // right ridge meets the edge at 43%
+    // fully black before the mountain picture ends, so its bottom edge never shows as a line
+    const fadeEnd = Math.min(Math.max(top + 1243 * u, fadeTop + 260 * u), mTop + mh * 0.96);
+    fade.style.top = fadeTop + 'px';
+    fade.style.height = Math.max(0, fadeEnd - fadeTop) + 'px';
+    fade.style.boxShadow = `0 ${hero.offsetHeight}px 0 ${hero.offsetHeight}px #000`;
+    // the yellow sun sits exactly where the opening's record spins, at the same size,
+    // so the record simply turns into the sun (same maths as the opening canvas)
+    const d = Math.max(170, Math.min(Math.min(innerWidth, innerHeight) * 0.36, 400));
+    const sc = { x: (innerWidth / 2 - left) / u, y: (innerHeight / 2 - top) / u, d: d / u };
+    sun.style.left = (sc.x - sc.d / 2) + 'px';
+    sun.style.top = (sc.y - sc.d / 2) + 'px';
+    sun.style.width = sun.style.height = sc.d + 'px';
+    L.sun = sc;
+    hero.style.setProperty('--cx', target().cx + 'px');
+    hero.style.setProperty('--cy', target().cy + 'px');
+  }
+
+  // where the record lands = the yellow sun
+  function target() {
+    const s = L.sun || { x: 700, y: 444, d: 256 };
+    return { cx: L.left + s.x * L.u, cy: L.top + s.y * L.u, d: s.d * L.u };
+  }
+
+  let revealStart = 0, raf = 0;
+  function reveal(duration = 1.1) {
+    if (hero.classList.contains('live')) return;
+    const t = target();
+    const far = Math.hypot(Math.max(t.cx, L.vw - t.cx), Math.max(t.cy, L.vh - t.cy)) + 10;
+    hero.classList.add('live');
+    hero.style.setProperty('--r', t.d / 2 + 'px');
+    requestAnimationFrame(() => hero.classList.add('in'));
+    revealStart = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - revealStart) / 1000 / duration);
+      const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;   // easeInOutCubic
+      hero.style.setProperty('--r', (t.d / 2 + (far - t.d / 2) * e) + 'px');
+      if (k < 1) raf = requestAnimationFrame(step); else opened();
+    };
+    raf = requestAnimationFrame(step);
+  }
+  // hero fully open: the page can scroll now
+  function opened() {
+    hero.classList.add('open');
+    document.documentElement.classList.add('scroll');
+    dispatchEvent(new Event('hero:open'));
+    const fr = hero.querySelector('.frame').getBoundingClientRect();
+    if (fr.top < innerHeight * 0.8) hero.querySelector('.reel').classList.add('in');
+  }
+  function showNow() {
+    hero.classList.add('instant', 'live', 'in');
+    opened();
+    requestAnimationFrame(() => requestAnimationFrame(() => hero.classList.remove('instant')));
+  }
+  function reset() {
+    cancelAnimationFrame(raf);
+    document.documentElement.classList.remove('scroll');
+    scrollTo(0, 0);
+    reel.classList.remove('in');
+    hero.classList.add('instant');
+    hero.classList.remove('live', 'in', 'open');
+    hero.style.setProperty('--r', '0px');
+    requestAnimationFrame(() => requestAnimationFrame(() => hero.classList.remove('instant')));
+  }
+
+  const ready = document.fonts.ready.then(() => { layout(); fitText(); });
+  addEventListener('resize', () => { layout(); fitText(); });
+  layout();
+  if (new URLSearchParams(location.search).has('ref')) hero.classList.add('show-ref');
+
+  /* ---------- showreel ---------- */
+  const reel = hero.querySelector('.reel');
+  const frame = reel.querySelector('.frame');
+  const video = frame.querySelector('video');
+  const soundBtn = frame.querySelector('.frame-sound');
+
+  /* The reel plays by itself once you scroll down to it, and pauses when it leaves the screen.
+     Browsers only allow sound after the visitor has clicked or pressed a key somewhere, so:
+     clicked before → it plays with sound; otherwise it starts muted with a "Sound on" button. */
+  function visibleRatio() {
+    const r = frame.getBoundingClientRect();
+    const seen = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+    return Math.max(0, seen) / r.height;
+  }
+  function setSoundBtn() {
+    soundBtn.classList.toggle('is-on', !video.muted);
+    soundBtn.setAttribute('aria-pressed', String(!video.muted));
+    soundBtn.setAttribute('aria-label', video.muted ? 'Turn sound on' : 'Turn sound off');
+  }
+  function play(withSound) {
+    frame.classList.add('playing');
+    const interacted = withSound || (navigator.userActivation && navigator.userActivation.hasBeenActive);
+    video.muted = !interacted;
+    video.play().catch(() => { video.muted = true; return video.play(); }).catch(() => {}).finally(setSoundBtn);
+    setSoundBtn();
+  }
+  function checkReel() {
+    if (!hero.classList.contains('open')) return;
+    const v = visibleRatio();
+    if (!reel.classList.contains('in') && frame.getBoundingClientRect().top < innerHeight * 0.8) reel.classList.add('in');
+    // the cover stays up while you scroll in; once the reel is (almost) fully on screen it plays
+    const r = frame.getBoundingClientRect();
+    const seenPx = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+    const settled = v >= 0.85 || seenPx >= innerHeight * 0.85;
+    if (settled && video.paused && !frame.dataset.userPaused && !armT) {
+      armT = setTimeout(() => { armT = 0; if (visibleRatio() >= 0.6 && video.paused) play(); }, 600);
+    }
+    // scrolled past (less than half on screen): stop, sound off, and the cover comes back
+    else if (v < 0.5) {
+      clearTimeout(armT); armT = 0;
+      if (!video.paused || !video.muted || frame.classList.contains('playing')) {
+        video.pause();
+        video.muted = true;
+        frame.classList.remove('playing');
+        setSoundBtn();
+      }
+    }
+  }
+  let armT = 0;
+  addEventListener('scroll', checkReel, { passive: true });
+  addEventListener('hero:open', checkReel);
+
+  soundBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    video.muted = !video.muted;
+    if (video.paused) video.play().catch(() => {});
+    setSoundBtn();
+  });
+  video.addEventListener('volumechange', setSoundBtn);
+  // pausing with the video's own controls keeps it paused while you stay here
+  video.addEventListener('pause', () => { if (visibleRatio() >= 0.5) frame.dataset.userPaused = '1'; });
+  video.addEventListener('play', () => { delete frame.dataset.userPaused; });
+
+  // hero "View Showreel" → scroll down to the frame and play it with sound (that click allows sound)
+  hero.querySelector('.btn-reel').addEventListener('click', e => {
+    e.preventDefault();
+    const r = frame.getBoundingClientRect();
+    scrollTo({ top: scrollY + r.top - (innerHeight - r.height) / 2, behavior: 'smooth' });
+    reel.classList.add('in');
+    delete frame.dataset.userPaused;
+    play(true);
+  });
+
+  /* ---------- hero copy: Show more / Show less ---------- */
+  (function () {
+    const copy = hero.querySelector('.copy');
+    const btn = copy.querySelector('.copy__toggle');
+    btn.addEventListener('click', () => {
+      const open = copy.classList.toggle('open');
+      btn.setAttribute('aria-expanded', String(open));
+      btn.firstChild.nodeValue = open ? 'Show less' : 'Show more';
+    });
+  })();
+
+  /* ---------- mouse parallax on the hero — the headline only ----------
+     Each line drifts against the mouse at its own depth (MANY FORMS least, IDEA most),
+     so the type feels layered; the sun, crow and mountain stay still.
+     Uses the CSS `translate` property so it never fights the entrance animation. */
+  (function parallax() {
+    if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const lines = [
+      [hero.querySelector('.h-many'), 10],   // px at full design scale, per half-screen of mouse travel
+      [hero.querySelector('.h-bold'), 18],
+      [hero.querySelector('.h-idea'), 26],
+    ];
+    let tx = 0, ty = 0, x = 0, y = 0, raf = 0;
+    hero.addEventListener('pointermove', e => {
+      tx = (e.clientX / innerWidth) * 2 - 1;
+      ty = (e.clientY / innerHeight) * 2 - 1;
+      if (!raf) raf = requestAnimationFrame(tick);
+    });
+    hero.addEventListener('pointerleave', () => { tx = 0; ty = 0; if (!raf) raf = requestAnimationFrame(tick); });
+    function tick() {
+      raf = 0;
+      if (scrollY > innerHeight) { tx = ty = 0; }      // far down the page: settle back
+      x += (tx - x) * 0.08; y += (ty - y) * 0.08;
+      lines.forEach(([el, d]) => el.style.translate = `${-x * d}px ${-y * d * 0.6}px`);
+      if (Math.abs(tx - x) > 0.001 || Math.abs(ty - y) > 0.001) raf = requestAnimationFrame(tick);
+    }
+  })();
+
+  /* ---------- crow looks: swap one after another, always in the same spot ---------- */
+  (function cycleCrows() {
+    const looks = Array.from(hero.querySelectorAll('.crow img'));
+    const EVERY = 900;                       // ms each look stays
+    let i = 0;
+    setInterval(() => {
+      if (document.hidden || !hero.classList.contains('in')) return;
+      if (hero.getBoundingClientRect().top + innerHeight < 0) return;   // scrolled far away
+      looks[i].classList.remove('on');
+      i = (i + 1) % looks.length;
+      looks[i].classList.add('on');
+    }, EVERY);
+  })();
+
+  return { target, reveal, showNow, reset, ready };
+})();
+</script>
+
+<script>
+(() => {
+  /* ================= CONFIG ================= */
+  const SRC = {
+    records: [
+      'opening/Generative Fill 4.png',  // 1 — orange
+      'opening/Generative Fill.png',    // 2 — green
+      'opening/Generative Fill 3.png',  // 3 — pink
+    ],
+    crowA: 'opening/Top-Down Crow in Flight.png',      // head up-right
+    crowB: 'opening/Top-Down Crow in Flight copy.png', // head down-left
+    arm: 'opening/Vintage Tonearm and Needle Assembly.png',
+  };
+
+  // Disc bounds inside each 1254px PNG (x, y, w, h) — used when pixels can't be read
+  const KNOWN_BOUNDS = {
+    'opening/Generative Fill 4.png': { x: 55, y: 52, w: 1134, h: 1148 },
+    'opening/Generative Fill.png':   { x: 61, y: 62, w: 1119, h: 1142 },
+    'opening/Generative Fill 3.png': { x: 47, y: 48, w: 1146, h: 1164 },
+  };
+
+  // Tonearm placement (all relative to record diameter D)
+  const ARM = {
+    height: 0.8,                 // arm image height / D
+    pivotImg: { x: 0.716, y: 0.194 },  // pivot (orange bearing) inside the PNG, 0..1
+    pivotPos: { x: 0.69, y: -0.47 },   // pivot position from record center, × D
+  };
+
+  const CFG = {
+    baseSpin: 150,        // deg/s — idle spin (clockwise)
+    hitSpin: 1000,        // deg/s — spin right after a wing hit
+    spinDecay: 0.7,       // s — how fast the hit spin settles back
+    shutter: 1 / 38,      // s — motion-blur "shutter"; bigger = more smear
+    blurSamples: 18,
+    fadeIn: [0.0, 0.9],   // record 1 fades in
+    hits: [1.5, 3.1],     // seconds: crow 1 hit, crow 2 hit
+    swapStart: 0.07,      // s after hit — next record starts blending in
+    swapEnd: 0.38,        // s after hit — fully swapped (hidden by the blur)
+    crowScale: 1.45,      // crow width relative to record diameter
+    crowSpeed: 4.2,       // record diameters per second
+    wingOverlap: 0.5,     // how much of the wing sweeps across the record (0..1)
+  };
+
+  // Transition into the hero (seconds)
+  const TL = {};
+  TL.move = CFG.hits[1] + 0.75;   // record starts gliding to the sun spot
+  TL.reveal = TL.move + 0.45;     // hero starts opening from the record (it already sits where the sun is)
+  TL.open = 1.1;                  // how long the circular reveal takes
+
+  // Heading of each crow inside its PNG (beak minus tail, image px).
+  const CROWS = [
+    { key: 'crowA', heading: norm(83, -183) },
+    { key: 'crowB', heading: norm(-73, 183) },
+  ];
+
+  /* ================= SETUP ================= */
+  const canvas = document.getElementById('opening');
+  const ctx = canvas.getContext('2d');
+  const off = document.createElement('canvas');   // record motion-blur buffer
+  const octx = off.getContext('2d');
+  const replayBtn = document.getElementById('replay');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let W = 0, H = 0, DPR = 1, D = 0; // viewport + record diameter (css px)
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    D = Math.min(W, H) * 0.36;
+    D = Math.max(170, Math.min(D, 400));
+    const pad = Math.ceil(D * 1.2);
+    off.width = pad * DPR; off.height = pad * DPR;
+  }
+  addEventListener('resize', resize);
+  resize();
+
+  const img = {};
+  function load(src) {
+    return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = encodeURI(src); });
+  }
+
+  /* ================= MATH ================= */
+  function norm(x, y) { const l = Math.hypot(x, y); return { x: x / l, y: y / l }; }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const smooth = (a, b, t) => { const x = clamp((t - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  const easeOut = t => 1 - Math.pow(1 - t, 3);
+
+  // Angular velocity (deg/s) at time t, and its integral (angle).
+  function omega(t) {
+    let w = CFG.baseSpin;
+    for (const h of CFG.hits) if (t >= h) w += (CFG.hitSpin - CFG.baseSpin) * Math.exp(-(t - h) / CFG.spinDecay) * (1 - Math.exp(-(t - h) / 0.03));
+    return w;
+  }
+  function angle(t) {
+    // closed form of the integral of omega
+    let a = CFG.baseSpin * t;
+    const k = CFG.hitSpin - CFG.baseSpin, tau = CFG.spinDecay, r = 0.03;
+    const tc = tau * r / (tau + r);
+    for (const h of CFG.hits) if (t >= h) {
+      const dt = t - h;
+      a += k * (tau * (1 - Math.exp(-dt / tau)) - tc * (1 - Math.exp(-dt / tc)));
+    }
+    return a;
+  }
+
+  // Blend weights for the three records at time t.
+  function recordWeights(t) {
+    const s1 = smooth(CFG.hits[0] + CFG.swapStart, CFG.hits[0] + CFG.swapEnd, t);
+    const s2 = smooth(CFG.hits[1] + CFG.swapStart, CFG.hits[1] + CFG.swapEnd, t);
+    return [1 - s1, s1 * (1 - s2), s2];
+  }
+
+  /* ================= CROWS ================= */
+  // Crow i passes the record so its wing sweeps the edge exactly at hits[i],
+  // on the side that pushes the record clockwise.
+  function crowState(i, t) {
+    const c = CROWS[i], hT = CFG.hits[i], h = c.heading;
+    const im = img[c.key];
+    const cw = D * CFG.crowScale, ch = cw * im.height / im.width;
+    const halfSpan = cw * 0.44;
+    // perpendicular side giving clockwise torque (y-down coords): p × h > 0
+    let px = -h.y, py = h.x;                 // perpendicular to flight
+
+    if (px * h.y - py * h.x <= 0) { px = -px; py = -py; }
+    const dist = D / 2 + halfSpan * (1 - CFG.wingOverlap);
+    const v = D * CFG.crowSpeed;
+    const dt = t - hT;
+    // slight swoop: crow dips toward the record and pulls away after the hit
+    const swoop = -Math.exp(-dt * dt / 0.18) * D * 0.08;
+    const cx = W / 2 + px * (dist + swoop) + h.x * v * dt;
+    const cy = H / 2 + py * (dist + swoop) + h.y * v * dt;
+    // wing beat: quick flap cycle, plus a hard stroke right at the hit
+    const flap = 0.88 + 0.12 * Math.cos(dt * 18) - 0.18 * Math.exp(-Math.pow((dt - 0.05) / 0.06, 2));
+    const bank = 0.12 * Math.tanh(dt * 4) * (i ? -1 : 1);
+    const reach = Math.hypot(W, H) / 2 + cw;
+    const visible = Math.abs(v * dt) < reach;
+    return { visible, cx, cy, cw, ch, flap, bank, h, im };
+  }
+
+  function drawCrow(s) {
+    if (!s.visible) return;
+    const a = Math.atan2(s.h.y, s.h.x) + Math.PI / 2;
+    ctx.save();
+    ctx.translate(s.cx, s.cy);
+    ctx.rotate(s.bank);
+    ctx.rotate(a); ctx.scale(s.flap, 1); ctx.rotate(-a);
+    ctx.shadowColor = 'rgba(0,0,0,.85)';
+    ctx.shadowBlur = D * 0.12;
+    ctx.shadowOffsetX = D * 0.06; ctx.shadowOffsetY = D * 0.09;
+    ctx.drawImage(s.im, -s.cw / 2, -s.ch / 2, s.cw, s.ch);
+    ctx.restore();
+  }
+
+  /* ================= RECORD ================= */
+  function drawRecordBlurred(t) {
+    const w = recordWeights(t);
+    // degrees smeared this frame — idle spin stays crisp, only hits smear
+    const spread = Math.max(0, omega(t) - CFG.baseSpin * 1.6) * CFG.shutter;
+    const n = spread < 1 ? 1 : Math.min(CFG.blurSamples, 2 + Math.ceil(spread / 2.5));
+    const base = angle(t);
+    const S = off.width / DPR;
+    octx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    octx.clearRect(0, 0, S, S);
+    // running average of n rotated copies = rotational motion blur
+    for (let k = 0; k < n; k++) {
+      const a = (base - spread * (k / Math.max(1, n - 1))) * Math.PI / 180;
+      octx.globalAlpha = 1 / (k + 1);
+      octx.save();
+      octx.translate(S / 2, S / 2);
+      octx.rotate(a);
+      // draw the blended record stack for this sample
+      drawStack(octx, w);
+      octx.restore();
+    }
+    octx.globalAlpha = 1;
+  }
+  // Records stacked on the same spot. Weights blend them (only during a swap).
+  // Hi-res record PNGs have transparent padding. Find each disc's bounds once,
+  // then keep a copy pre-scaled to the on-screen size (cheap to draw 18× per frame).
+  let recCache = [], recBounds = [];
+  function findBounds(im) {
+    const s = 400 / Math.max(im.width, im.height);
+    const c = document.createElement('canvas');
+    c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(im, 0, 0, c.width, c.height);
+    const d = x.getImageData(0, 0, c.width, c.height).data;
+    let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
+    for (let y = 0; y < c.height; y++) for (let i = 0; i < c.width; i++) {
+      if (d[(y * c.width + i) * 4 + 3] > 128) {
+        if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    }
+    return { x: x0 / s, y: y0 / s, w: (x1 - x0 + 1) / s, h: (y1 - y0 + 1) / s };
+  }
+  function prepRecords() {
+    if (!img.records) return;
+    // Opened as a local file (file://) the browser won't let us read pixels,
+    // so fall back to the measured bounds of the current PNGs.
+    if (!recBounds.length) recBounds = img.records.map((im, r) => {
+      try { return findBounds(im); }
+      catch (e) { return KNOWN_BOUNDS[SRC.records[r]] || { x: 0, y: 0, w: im.width, h: im.height }; }
+    });
+    recCache = img.records.map((im, r) => {
+      const b = recBounds[r];
+      const c = document.createElement('canvas');
+      c.width = Math.ceil(D * DPR); c.height = Math.ceil(D * DPR * b.h / b.w);
+      const x = c.getContext('2d');
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(im, b.x, b.y, b.w, b.h, 0, 0, c.width, c.height);
+      return c;
+    });
+  }
+  addEventListener('resize', prepRecords);
+
+  function drawStack(c, w) {
+    const ga = c.globalAlpha;
+    let first = true;
+    for (let r = 0; r < 3; r++) {
+      if (w[r] < 0.002) continue;
+      const im = recCache[r];
+      const h = D * im.height / im.width;
+      // first visible layer at full weight, later layers composited by their share
+      c.globalAlpha = ga * (first ? 1 : w[r] / (w[r] + (r ? w[r - 1] : 0) || 1));
+      c.drawImage(im, -D / 2, -h / 2, D, h);
+      first = false;
+    }
+    c.globalAlpha = ga;
+  }
+
+  /* ================= TONEARM ================= */
+  function drawArm(t, alpha, lift = 0) {
+    if (alpha <= 0.001) return;
+    const im = img.arm;
+    const h = D * ARM.height, w = h * im.width / im.height;
+    // tiny wobble around the pivot when a wing hits the record
+    let wob = 0;
+    CFG.hits.forEach(hT => {
+      const d = t - hT;
+      if (d > 0) wob += 0.05 * Math.exp(-d / 0.22) * Math.sin(d * 38);
+    });
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(W / 2 + ARM.pivotPos.x * D, H / 2 + ARM.pivotPos.y * D);
+    ctx.rotate(wob + lift);
+    ctx.shadowColor = 'rgba(0,0,0,.7)';
+    ctx.shadowBlur = D * 0.05;
+    ctx.shadowOffsetX = D * 0.025; ctx.shadowOffsetY = D * 0.035;
+    ctx.drawImage(im, -ARM.pivotImg.x * w, -ARM.pivotImg.y * h, w, h);
+    ctx.restore();
+  }
+
+  /* ================= FX ================= */
+  function shake(t) {
+    let x = 0, y = 0;
+    CFG.hits.forEach((h, i) => {
+      if (t < h || t > h + 0.4) return;
+      const d = t - h, amp = D * 0.025 * Math.exp(-d / 0.08);
+      x += Math.sin(d * 90 + i) * amp; y += Math.cos(d * 77 + i) * amp;
+    });
+    return { x, y };
+  }
+  function recordKick(t) {
+    // record gets knocked in the crow's direction, then settles back
+    let x = 0, y = 0, s = 1;
+    CFG.hits.forEach((h, i) => {
+      if (t < h) return;
+      const d = t - h, e = Math.exp(-d / 0.12) * Math.sin(Math.min(d / 0.05, Math.PI / 2));
+      const hd = CROWS[i].heading;
+      x += hd.x * D * 0.05 * e; y += hd.y * D * 0.05 * e;
+      s -= 0.05 * e;
+    });
+    return { x, y, s };
+  }
+  function drawImpactFlash(t) {
+    CFG.hits.forEach((h, i) => {
+      const d = t - h;
+      if (d < 0 || d > 0.5) return;
+      const k = d / 0.5;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = `rgba(255,255,255,${0.35 * (1 - k)})`;
+      ctx.lineWidth = D * 0.012 * (1 - k) + 0.5;
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, D / 2 * (1 + 0.35 * easeOut(k)), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  /* ================= SOUND (Web Audio, synthesized) ================= */
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const audio = { ctx: null, master: null, noise: null, muted: false, scheduled: [] };
+
+  function audioInit() {
+    if (audio.ctx || !AC) return;
+    const c = audio.ctx = new AC();
+    audio.master = c.createGain();
+    audio.master.gain.value = 0.8;
+    // gentle limiter so the hits don't clip
+    const comp = c.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 6;
+    audio.master.connect(comp).connect(c.destination);
+    // 2s of white noise, reused by every noisy sound
+    const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    audio.noise = b;
+  }
+  function track(n) { audio.scheduled.push(n); return n; }
+  function stopAllSounds() {
+    audio.scheduled.forEach(n => { try { n.stop(); } catch (e) {} });
+    audio.scheduled = [];
+  }
+  function panNode(pan) {
+    const c = audio.ctx;
+    const p = c.createStereoPanner ? c.createStereoPanner() : c.createGain();
+    if (p.pan) p.pan.value = clamp(pan, -1, 1);
+    p.connect(audio.master);
+    return p;
+  }
+  function noiseSrc(at, dur) {
+    const s = track(audio.ctx.createBufferSource());
+    s.buffer = audio.noise; s.loop = true;
+    s.start(at, Math.random() * 1.5); s.stop(at + dur + 0.05);
+    return s;
+  }
+
+  // Crow caw: raspy buzzy source -> beak/throat formants, pitch falls.
+  function caw(at, pitch, pan, vol = 0.5, len = 0.32) {
+    const c = audio.ctx, out = panNode(pan);
+    const env = c.createGain();
+    env.gain.setValueAtTime(0, at);
+    env.gain.linearRampToValueAtTime(vol, at + 0.025);
+    env.gain.setValueAtTime(vol, at + len * 0.45);
+    env.gain.exponentialRampToValueAtTime(0.001, at + len);
+    // formants
+    const mix = c.createGain();
+    [[1150, 5, 1], [2300, 6, 0.7], [3400, 8, 0.35]].forEach(([f, q, g]) => {
+      const bp = c.createBiquadFilter(); bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(f * 1.08, at);
+      bp.frequency.linearRampToValueAtTime(f * 0.9, at + len);
+      bp.Q.value = q;
+      const gg = c.createGain(); gg.gain.value = g;
+      mix.connect(bp).connect(gg).connect(env);
+    });
+    env.connect(out);
+    // rasp: distortion
+    const shaper = c.createWaveShaper();
+    const curve = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; curve[i] = Math.tanh(x * 4); }
+    shaper.curve = curve;
+    shaper.connect(mix);
+    // two detuned saws with a falling pitch
+    [1, 1.013].forEach(det => {
+      const o = track(c.createOscillator()); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(pitch * 1.15 * det, at);
+      o.frequency.linearRampToValueAtTime(pitch * det, at + 0.06);
+      o.frequency.exponentialRampToValueAtTime(pitch * 0.78 * det, at + len);
+      // roughness: fast amplitude flutter
+      const am = c.createGain(); am.gain.value = 0.6;
+      const lfo = track(c.createOscillator()); lfo.frequency.value = 58 + Math.random() * 12;
+      const lg = c.createGain(); lg.gain.value = 0.4;
+      lfo.connect(lg).connect(am.gain);
+      o.connect(am).connect(shaper);
+      o.start(at); o.stop(at + len + 0.05);
+      lfo.start(at); lfo.stop(at + len + 0.05);
+    });
+    // breathy noise layer
+    const n = noiseSrc(at, len), ng = c.createGain(); ng.gain.value = 0.12;
+    n.connect(ng).connect(mix);
+  }
+
+  // One wing downstroke: soft filtered-noise whoosh.
+  function flap(at, pan, vol = 0.35) {
+    const c = audio.ctx, out = panNode(pan);
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.9;
+    bp.frequency.setValueAtTime(350, at);
+    bp.frequency.linearRampToValueAtTime(900, at + 0.08);
+    bp.frequency.linearRampToValueAtTime(400, at + 0.2);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(vol, at + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.001, at + 0.22);
+    noiseSrc(at, 0.25).connect(bp).connect(g).connect(out);
+  }
+
+  // Wing hits the record: thump + vinyl scratch as it spins up.
+  function hit(at, pan) {
+    const c = audio.ctx, out = panNode(pan * 0.4);
+    const o = track(c.createOscillator()); o.type = 'sine';
+    o.frequency.setValueAtTime(140, at);
+    o.frequency.exponentialRampToValueAtTime(45, at + 0.18);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.9, at);
+    g.gain.exponentialRampToValueAtTime(0.001, at + 0.25);
+    o.connect(g).connect(out); o.start(at); o.stop(at + 0.3);
+    // feather slap
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1800;
+    const sg = c.createGain();
+    sg.gain.setValueAtTime(0.5, at);
+    sg.gain.exponentialRampToValueAtTime(0.001, at + 0.09);
+    noiseSrc(at, 0.1).connect(hp).connect(sg).connect(out);
+    // scratch: resonant sweep up then down
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 7;
+    bp.frequency.setValueAtTime(500, at + 0.02);
+    bp.frequency.exponentialRampToValueAtTime(3200, at + 0.12);
+    bp.frequency.exponentialRampToValueAtTime(700, at + 0.45);
+    const scg = c.createGain();
+    scg.gain.setValueAtTime(0, at);
+    scg.gain.linearRampToValueAtTime(0.6, at + 0.04);
+    scg.gain.exponentialRampToValueAtTime(0.001, at + 0.5);
+    noiseSrc(at, 0.55).connect(bp).connect(scg).connect(out);
+  }
+
+  // Sound timeline, in opening seconds. Pan follows each crow's flight.
+  const SOUND_EVENTS = (() => {
+    const ev = [];
+    CFG.hits.forEach((h, i) => {
+      const dir = i === 0 ? 1 : -1;               // crow A flies left→right, B right→left
+      const panAt = d => clamp(dir * d * 1.6, -1, 1);
+      // caws: crow A "caw-caw" on approach, crow B one long caw
+      if (i === 0) {
+        ev.push({ t: h - 0.75, fn: at => caw(at, 520, panAt(-0.75), 0.45) });
+        ev.push({ t: h - 0.38, fn: at => caw(at, 480, panAt(-0.38), 0.5, 0.36) });
+      } else {
+        ev.push({ t: h - 0.6, fn: at => caw(at, 430, panAt(-0.6), 0.55, 0.45) });
+        ev.push({ t: h + 0.35, fn: at => caw(at, 470, panAt(0.35), 0.3, 0.28) });
+      }
+      // wing beats while passing
+      for (let d = -0.7; d <= 0.5; d += 0.175) ev.push({ t: h + d, fn: at => flap(at, panAt(d), 0.18 + 0.2 * Math.exp(-d * d / 0.08)) });
+      ev.push({ t: h, fn: at => hit(at, panAt(0)) });
+    });
+    // transition: record glides away, hero opens with a rising whoosh
+    ev.push({ t: TL.move, fn: at => swoosh(at, 0.9, 0.25, 300, 1400) });
+    ev.push({ t: TL.reveal - 0.1, fn: at => swoosh(at, 1.2, 0.45, 200, 2600) });
+    return ev;
+  })();
+
+  function swoosh(at, dur, vol, f0, f1) {
+    const c = audio.ctx, out = panNode(0);
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(f0, at);
+    bp.frequency.exponentialRampToValueAtTime(f1, at + dur * 0.7);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(vol, at + dur * 0.6);
+    g.gain.exponentialRampToValueAtTime(0.001, at + dur);
+    noiseSrc(at, dur).connect(bp).connect(g).connect(out);
+  }
+
+  // Schedule every sound still ahead of opening-time `fromT`.
+  function scheduleSound(fromT) {
+    stopAllSounds();
+    if (!audio.ctx || audio.muted || audio.ctx.state !== 'running') return;
+    const now = audio.ctx.currentTime + 0.03;
+    SOUND_EVENTS.forEach(e => { if (e.t >= fromT) e.fn(now + (e.t - fromT)); });
+  }
+
+  /* ================= LOOP ================= */
+  let t0 = 0, raf = 0, doneFired = false, revealed = false;
+  const END = TL.reveal + 1.4;      // canvas is removed after this
+  // debug: ?t=2.2 freezes the opening at that second
+  const qt = new URLSearchParams(location.search).get('t');
+  let FREEZE = qt === null ? null : parseFloat(qt);
+  // ?skip jumps straight to the hero (handy while working on the page)
+  const SKIP = new URLSearchParams(location.search).has('skip');
+  window.__openingFreeze = v => { FREEZE = v; };
+
+  function frame(now) {
+    if (!t0) t0 = now;
+    const t = reduceMotion ? END : FREEZE !== null ? FREEZE : (now - t0) / 1000;
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    // black until the hero starts opening, then transparent so the hero shows through
+    if (t < TL.reveal) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
+    else ctx.clearRect(0, 0, W, H);
+
+    const sh = shake(t);
+    ctx.translate(sh.x, sh.y);
+
+    // transition: record glides into the yellow sun's spot and shrinks to its size
+    const tg = Hero.target();
+    const p = smooth(TL.move, TL.reveal, t);
+    const rx = W / 2 + (tg.cx - W / 2) * p, ry = H / 2 + (tg.cy - H / 2) * p;
+    const rs = 1 + (tg.d / D - 1) * p;
+    const recAlpha = 1 - smooth(TL.reveal + 0.05, TL.reveal + 0.45, t);
+
+    // soft glow under the record
+    const fade = smooth(CFG.fadeIn[0], CFG.fadeIn[1], t);
+    const kick = recordKick(t);
+    const g = ctx.createRadialGradient(rx, ry + D * 0.04, D * 0.3 * rs, rx, ry + D * 0.04, D * 0.75 * rs);
+    g.addColorStop(0, `rgba(255,255,255,${0.05 * fade * (1 - p)})`);
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    // record
+    drawRecordBlurred(t);
+    const S = off.width / DPR;
+    const sc = rs * kick.s * (0.94 + 0.06 * easeOut(fade));
+    ctx.save();
+    ctx.globalAlpha = fade * recAlpha;
+    ctx.translate(rx + kick.x, ry + kick.y);
+    ctx.scale(sc, sc);
+    ctx.drawImage(off, -S / 2, -S / 2, S, S);
+    ctx.restore();
+
+    drawImpactFlash(t);
+
+    // tonearm sits on the record the whole time, lifts away when the record leaves
+    drawArm(t, fade * (1 - smooth(TL.move - 0.2, TL.move + 0.3, t)), -0.55 * smooth(TL.move - 0.25, TL.move + 0.35, t));
+
+    // crows fly over the record
+    if (!reduceMotion) for (let i = 0; i < CROWS.length; i++) drawCrow(crowState(i, t));
+
+    // the record becomes the sun: hero opens from it as a growing circle
+    if (t >= TL.reveal && !revealed) {
+      revealed = true;
+      Hero.reveal(TL.open);
+      soundBtn.classList.add('gone');
+      dispatchEvent(new CustomEvent('opening:done'));
+    }
+    if (t >= END && FREEZE === null) {
+      canvas.style.display = 'none';
+      return;                                      // opening finished, stop drawing
+    }
+    raf = requestAnimationFrame(frame);
+  }
+
+  function currentT() { return t0 ? (performance.now() - t0) / 1000 : 0; }
+
+  function start() {
+    cancelAnimationFrame(raf);
+    t0 = 0; revealed = false;
+    if (reduceMotion || SKIP) { Hero.showNow(); canvas.style.display = 'none'; soundBtn.classList.add('gone'); return; }
+    Hero.reset();
+    canvas.style.display = 'block';
+    soundBtn.classList.remove('gone');
+    raf = requestAnimationFrame(now => {
+      t0 = now;
+      if (FREEZE === null && !reduceMotion) scheduleSound(0);
+      frame(now);
+    });
+  }
+  replayBtn.addEventListener('click', start);
+
+  // Browsers block sound until the visitor interacts. Try anyway; if blocked,
+  // the first click / key turns sound on and joins the opening where it is.
+  const soundBtn = document.getElementById('sound');
+  function setSoundUI() {
+    const on = audio.ctx && audio.ctx.state === 'running' && !audio.muted;
+    soundBtn.textContent = on ? 'Sound on' : 'Sound off';
+    soundBtn.classList.toggle('on', !!on);
+  }
+  function enableSound() {
+    audioInit();
+    if (!audio.ctx) return;
+    audio.muted = false;
+    audio.ctx.resume().then(() => { setSoundUI(); scheduleSound(currentT()); });
+  }
+  soundBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (audio.ctx && audio.ctx.state === 'running' && !audio.muted) {
+      audio.muted = true; stopAllSounds(); setSoundUI();
+    } else enableSound();
+  });
+  const unlock = () => {
+    removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock);
+    if (!audio.muted && (!audio.ctx || audio.ctx.state !== 'running')) enableSound();
+  };
+  addEventListener('pointerdown', unlock);
+  addEventListener('keydown', unlock);
+  audioInit();
+  if (audio.ctx) audio.ctx.resume().catch(() => {}).finally(setSoundUI);
+  addEventListener('keydown', e => { if (e.key === 'r' || e.key === 'R') start(); });
+
+  Promise.all([
+    Promise.all(SRC.records.map(load)),
+    load(SRC.crowA), load(SRC.crowB), load(SRC.arm),
+  ]).then(([recs, a, b, arm]) => {
+    img.records = recs; img.crowA = a; img.crowB = b; img.arm = arm;
+    prepRecords();
+    start();
+  });
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="js/sections.js?v=10" defer></script>
+<script src="js/crows.js?v=10" defer></script>
+</body>
+</html>

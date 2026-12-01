@@ -1,0 +1,19 @@
+# local tool settings
+.claude/
+
+# source art the site doesn't load (kept locally, too big / not needed online)
+hero/hq mountin.png
+hero/crow.png
+opening/Cobalt Puffer Crow Mascot.png
+opening/Crow Revealed in Natural Plumage.png
+opening/Crow in a red raincoat.png
+opening/Prismatic patchwork crow.png
+opening/Vintage distressed crow screen print.png
+opening/Ellipse 1.png
+# social media originals — the site uses the 01–12.webp copies
+assets/images/social media/**/*.jpg
+
+# OS clutter
+Thumbs.db
+desktop.ini
+.DS_Store
