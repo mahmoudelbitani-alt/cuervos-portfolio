@@ -14,13 +14,7 @@
     padding: 8px 14px; cursor: pointer; opacity: 0; transition: opacity .4s, color .2s, border-color .2s;
   }
   #replay.show { opacity: 1; }
-  #replay:hover, #sound:hover { color: #ddd; border-color: #777; }
-  #sound { position: fixed; left: 20px; bottom: 18px; z-index: 2;
-    background: none; border: 1px solid #333; color: #777; border-radius: 20px;
-    font: 12px/1 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase;
-    padding: 8px 14px; cursor: pointer; transition: color .2s, border-color .2s; }
-  #sound.on { color: #bbb; }
-  #sound.gone { opacity: 0; pointer-events: none; transition: opacity .5s; }
+  #replay:hover { color: #ddd; border-color: #777; }
 
   /* ================= HERO ================= */
   @font-face { font-family: 'Zurimono'; src: url('fonts/Zurimono.ttf') format('truetype'); font-display: block; }
@@ -40,7 +34,7 @@
   .stage { position: absolute; left: 0; top: 0; width: 1400px; height: 1050px; transform-origin: 0 0; }
   .stage > * { position: absolute; }
 
-  .sun { left: 572px; top: 316px; width: 256px; height: 256px; border-radius: 50%; background: var(--yellow); }
+  .sun { position: absolute; z-index: 0; left: 0; top: 0; width: 256px; height: 256px; border-radius: 50%; background: var(--yellow); }
   .h-many, .h-bold, .h-idea { white-space: nowrap; line-height: 1; color: #000; text-transform: uppercase; }
   .h-many { font-family: 'Archivo', sans-serif; font-weight: 700; letter-spacing: .005em; }
   .h-bold, .h-idea { font-family: 'Zurimono', 'Archivo', sans-serif; letter-spacing: .005em; }
@@ -113,6 +107,62 @@
   #hero.in .btn:hover { transition-delay: 0s; }
   .instant * { transition: none !important; }
 
+  /* ================= PHONE HERO (#hero.m, positions set by layoutPhone in px) ================= */
+  #hero.m > .stage:not(.reel) { width: 100%; }
+  #hero.m .sun { left: calc(var(--sx) - var(--sd) / 2) !important; top: calc(var(--sy) - var(--sd) / 2) !important;
+    width: var(--sd) !important; height: var(--sd) !important; }
+  #hero.m .crow { left: var(--cl) !important; top: var(--ct) !important; width: var(--cw) !important; }
+  #hero.m .logo { left: 18px; top: 20px; width: 104px; }
+  #hero.m nav { left: auto; right: 16px; top: 26px; gap: 14px; }
+  #hero.m nav a { font-size: 13px; letter-spacing: .02em; }
+  #hero.m .h-many, #hero.m .h-bold { left: 0 !important; right: 0; text-align: center; }
+  #hero.m .h-many { top: var(--hm) !important; font-size: var(--fsm) !important; }
+  #hero.m .h-bold { top: var(--hb) !important; font-size: var(--fsb) !important; }
+  #hero.m .h-idea { left: auto !important; right: var(--ir); top: var(--hi) !important; font-size: var(--fsi) !important; }
+  /* on black under the first screen: two buttons side by side, then the copy in cream */
+  #hero.m .btn { top: var(--bt); width: calc(50% - 26px); height: 48px; font-size: 15px; background: var(--orange); color: #000; }
+  #hero.m .btn-reel { left: 20px; }
+  #hero.m .btn-work { left: auto; right: 20px; }
+  #hero.m .copy { left: 20px; right: 20px; width: auto; top: auto; bottom: var(--copyb); white-space: normal; z-index: 3;
+    font-size: 16px; line-height: 1.4; color: #f2ece2; padding-top: 10px; }
+  #hero.m .copy.open { background: #000; box-shadow: 0 -30px 30px -10px #000; }   /* opened upwards on a black panel */
+  #hero.m .copy__toggle { color: #f2ece2; font-size: 12px; }
+  #hero.m .ref { display: none !important; }
+  /* background crows (phones): they cross the sky on loops, wings beating; behind the mountain and the hero */
+  .mfly { display: none; position: absolute; left: 0; top: 0; width: 100%; height: 100vh; overflow: hidden; pointer-events: none; z-index: 1; }
+  #hero.m .mfly { display: block; }
+  .mfly__crow { position: absolute; left: 0; top: 0; }
+  /* same crow and wing beat as the scroll crows: turn the body to point up, squeeze the wings across, turn back;
+     the outer turn (--h, clockwise from up) points the beak along the flight */
+  .mfly__turn, .mfly__axis, .mfly__flap, .mfly__shape { display: block; }
+  .mfly__turn  { transform: rotate(calc(var(--h) - var(--a, 24.4deg))); }
+  .mfly__axis  { transform: rotate(var(--a)); }
+  .mfly__flap  { animation: sky-flap .46s ease-in-out infinite; }
+  .mfly__shape { width: 100%; background: #000; transform: rotate(calc(-1 * var(--a)));
+    -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
+  .mfly__crow--a { width: 64px; animation: mfly-right 16s linear infinite; --y0: 14vh; --y1: 8vh; }
+  .mfly__crow--b { width: 46px; animation: mfly-left 21s linear infinite -9s; --y0: 22vh; --y1: 18vh; }
+  .mfly__crow--b .mfly__flap { animation-duration: .4s; }
+  /* C: climbs up the right-hand side of the sky, then waits off-screen */
+  .mfly__crow--c { width: 42px; animation: mfly-rise 14s linear infinite -2s; }
+  .mfly__crow--c .mfly__flap { animation-duration: .36s; }
+  @keyframes mfly-rise {
+    0%   { transform: translate(104vw, 40vh); }
+    70%  { transform: translate(52vw, -14vh); }
+    100% { transform: translate(52vw, -14vh); }
+  }
+  @keyframes mfly-right {
+    0%   { transform: translate(-20vw, var(--y0)); }
+    50%  { transform: translate(45vw, calc(var(--y0) - 2vh)); }
+    100% { transform: translate(120vw, var(--y1)); }
+  }
+  @keyframes mfly-left {
+    0%   { transform: translate(120vw, var(--y0)); }
+    50%  { transform: translate(45vw, calc(var(--y0) + 2vh)); }
+    100% { transform: translate(-20vw, var(--y1)); }
+  }
+  @media (prefers-reduced-motion: reduce) { #hero.m .mfly { display: none; } }
+
   /* ================= SHOWREEL ================= */
   .stage.reel { height: 1000px; pointer-events: none; }
   .stage.reel > * { pointer-events: auto; }
@@ -146,7 +196,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Montserrat:wght@300;500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/sections.css?v=10">
+<link rel="stylesheet" href="css/sections.css?v=19">
 <script>
   // ported sections: hide animated bits only when JS + motion are on (same as the original site)
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -158,8 +208,15 @@
 <body>
 <main id="hero" aria-label="Cuervos">
   <div class="bg-orange"></div>
+  <!-- the sun lives under the mountain (the mountain covers its bottom); positioned by placeSun / the phone layout -->
+  <div class="sun"></div>
+  <!-- phones only: two crows (the site's own top-down crows) crossing the orange sky behind everything (behind the mountain too) -->
+  <div class="mfly" aria-hidden="true">
+    <div class="mfly__crow mfly__crow--a"><span class="mfly__turn" style="--h:78deg"><span class="mfly__axis" style="--a:24.4deg"><span class="mfly__flap"><span class="mfly__shape" style="--src:url(assets/crows/crow-flying-up.svg);aspect-ratio:1565/989"></span></span></span></span></div>
+    <div class="mfly__crow mfly__crow--b"><span class="mfly__turn" style="--h:-100deg"><span class="mfly__axis" style="--a:24.4deg"><span class="mfly__flap"><span class="mfly__shape" style="--src:url(assets/crows/crow-flying-up.svg);aspect-ratio:1565/989"></span></span></span></span></div>
+    <div class="mfly__crow mfly__crow--c"><span class="mfly__turn" style="--h:-24deg"><span class="mfly__axis" style="--a:24.4deg"><span class="mfly__flap"><span class="mfly__shape" style="--src:url(assets/crows/crow-flying-up.svg);aspect-ratio:1565/989"></span></span></span></span></div>
+  </div>
   <div class="stage">
-    <div class="sun"></div>
     <div class="h-bold mask" data-fit="326,335,747"><span>One bold</span></div>
     <div class="h-many mask" data-fit="474,266,452"><span>Many forms.</span></div>
     <div class="h-idea mask" data-fit="890,465,172"><span>idea.</span></div>
@@ -685,6 +742,78 @@
         </figure>
       </div>
     </section>
+
+    <!-- ============ BRANDING ============ -->
+    <!--
+      IMAGES: one folder per brand, assets/images/branding/brand-1/ … brand-4/
+        cover.webp  — the logo on its brand colour (4:3, 1600×1200 or bigger)
+        detail.webp — a mockup / guidelines page; it fades in when you hover the card
+      Until a file is there, the card shows a placeholder. Edit the name, the line under it and the colours (--c) per card.
+    -->
+    <section class="br" id="branding" aria-labelledby="br-title">
+      <div class="br__head container">
+        <h2 class="br__title" id="br-title" data-split>Branding</h2>
+        <p class="br__lede" data-anim="fade-up">Names, marks and the systems around them, built to hold up everywhere.</p>
+      </div>
+      <ul class="br__grid container">
+        <li class="bc bc--wide" data-anim="fade-up">
+          <a class="bc__link" href="#" data-brand-project="brand-1">
+            <figure class="bc__media">
+              <span class="bc__ph" aria-hidden="true">Brand 01</span>
+              <img class="bc__cover" src="assets/images/branding/brand-1/cover.webp" alt="Al Anbat Sweets summer packaging: ice cream cups with the Bardna El Seif logo and mascot" loading="lazy" decoding="async" onerror="this.remove()">
+              <img class="bc__detail" src="assets/images/branding/brand-1/detail.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()">
+            </figure>
+            <span class="bc__info">
+              <span class="bc__name">Al Anbat Sweets</span>
+              <span class="bc__type">“Bardna El Seif” summer campaign · logo, mascot, packaging</span>
+              <span class="bc__palette" aria-label="Brand colours"><i style="--c:#a3dca3"></i><i style="--c:#f65252"></i><i style="--c:#f9dba0"></i><i style="--c:#0f6f75"></i></span>
+            </span>
+          </a>
+        </li>
+        <li class="bc " data-anim="fade-up">
+          <a class="bc__link" href="#" data-brand-project="brand-2">
+            <figure class="bc__media">
+              <span class="bc__ph" aria-hidden="true">Brand 02</span>
+              <img class="bc__cover" src="assets/images/branding/brand-2/cover.webp" alt="Shareet card game for PharmaOverseas: the cover card and seven game cards on blue" loading="lazy" decoding="async" onerror="this.remove()">
+              <img class="bc__detail" src="assets/images/branding/brand-2/detail.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()">
+            </figure>
+            <span class="bc__info">
+              <span class="bc__name">PharmaOverseas · Shareet</span>
+              <span class="bc__type">Card game · logo, 8 cards, characters, game table</span>
+              <span class="bc__palette" aria-label="Brand colours"><i style="--c:#1d3f9c"></i><i style="--c:#ffc21a"></i><i style="--c:#f47b20"></i><i style="--c:#2f8f3a"></i></span>
+            </span>
+          </a>
+        </li>
+        <li class="bc " data-anim="fade-up">
+          <a class="bc__link" href="#" data-brand-project="brand-3">
+            <figure class="bc__media">
+              <span class="bc__ph" aria-hidden="true">Brand 03</span>
+              <img class="bc__cover" src="assets/images/branding/brand-3/cover.webp" alt="Al-Anoud Gulf Trading storefront: the logo lit on the purple facade" loading="lazy" decoding="async" onerror="this.remove()">
+              <img class="bc__detail" src="assets/images/branding/brand-3/detail.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()">
+            </figure>
+            <span class="bc__info">
+              <span class="bc__name">Al-Anoud Gulf Trading</span>
+              <span class="bc__type">Logo · identity · stationery · signage</span>
+              <span class="bc__palette" aria-label="Brand colours"><i style="--c:#6e46a8"></i><i style="--c:#ffffff"></i><i style="--c:#c9c9c9"></i><i style="--c:#111111"></i></span>
+            </span>
+          </a>
+        </li>
+        <li class="bc bc--wide" data-anim="fade-up">
+          <a class="bc__link" href="#" data-brand-project="brand-4">
+            <figure class="bc__media">
+              <span class="bc__ph" aria-hidden="true">Brand 04</span>
+              <img class="bc__cover" src="assets/images/branding/brand-4/cover.webp" alt="Coca-Cola Christmas gift kit: the illustrated Merry Christmas box, opened" loading="lazy" decoding="async" onerror="this.remove()">
+              <img class="bc__detail" src="assets/images/branding/brand-4/detail.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()">
+            </figure>
+            <span class="bc__info">
+              <span class="bc__name">Coca-Cola · Christmas kit</span>
+              <span class="bc__type">Gift kit · illustration, box, mug, notebook</span>
+              <span class="bc__palette" aria-label="Brand colours"><i style="--c:#e41e26"></i><i style="--c:#111111"></i><i style="--c:#f2c230"></i><i style="--c:#3aa8e0"></i></span>
+            </span>
+          </a>
+        </li>
+      </ul>
+    </section>
   <!-- ============ CONTACT ============ -->
   <footer class="contact" id="contact" aria-labelledby="contact-title">
     <div class="container contact__inner">
@@ -773,7 +902,6 @@
   </dialog>
 <canvas id="opening"></canvas>
 <button id="replay" type="button">Replay</button>
-<button id="sound" type="button">Sound off</button>
 
 <script>
 /* ================= HERO LAYOUT + REVEAL ================= */
@@ -796,6 +924,7 @@ window.Hero = (() => {
   const M = { w: 3200, h: 1360, peakX: 0.53, peakY: 0.05, stageX: 699, stageY: 739, BASE_W: 1700 };
   const SHIFT_Y = -45;            // design px: lifts the whole page (nav, headline, crow, buttons) up
   let L = { u: 1, left: 0, top: 0 };
+  const SUN_HOME = { x: 700, y: 444, d: 256 };   // the sun's place in the original design (fallback)
 
   function fitText() {
     const m = document.createElement('canvas').getContext('2d');
@@ -803,7 +932,8 @@ window.Hero = (() => {
       const [x, y, w] = el.dataset.fit.split(',').map(Number);
       const span = el.firstElementChild;
       el.style.fontSize = '100px';
-      const size = 100 * w / span.getBoundingClientRect().width * L.u;  // rect is scaled by u
+      const sc = el.closest('.stage').getBoundingClientRect().width / DW;   // that stage's on-screen scale
+      const size = 100 * w / span.getBoundingClientRect().width * sc;
       el.style.fontSize = size + 'px';
       const cs = getComputedStyle(el);
       m.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
@@ -815,8 +945,78 @@ window.Hero = (() => {
     });
   }
 
+  /* ---------- phones (portrait): a close-up built around the sun ----------
+     The sun stays exactly where the record spun (middle of the screen). The crow stands in front of it
+     on the peak, the headline sits over the top of the sun, the mountain runs off the bottom of the screen.
+     Buttons, copy and the Showreel follow underneath on black. All in screen px (no design stage scale). */
+  const isPhone = () => document.documentElement.clientWidth <= 760 && innerHeight > document.documentElement.clientWidth * 1.1;
+  const mstage = hero.querySelector('.stage:not(.reel)');
+  const reelStage = hero.querySelector('.stage.reel');
+  const measure = (() => { const c = document.createElement('canvas').getContext('2d'); return (font, text) => { c.font = font; return c.measureText(text).width; }; })();
+
+  function layoutPhone(vw, vh) {
+    hero.classList.add('m');
+    const d = Math.max(170, Math.min(Math.min(innerWidth, innerHeight) * 0.36, 400));
+    const S = { x: innerWidth / 2, y: innerHeight / 2, d };
+    L = { u: 1, left: 0, top: 0, vw, vh, phone: true, sun: S };
+    mstage.style.transform = 'none';
+    const set = (k, v) => hero.style.setProperty(k, v + 'px');
+    set('--sx', S.x); set('--sy', S.y); set('--sd', d);
+
+    // crow in front of the sun, feet on the peak
+    const cw = Math.min(vw * 0.6, 280), ch = cw * 790 / 702;     // a touch smaller so the buttons + copy fit on the same screen
+    const cTop = S.y - d * 0.72, cLeft = S.x - 0.49 * cw;
+    set('--cw', cw); set('--cl', cLeft); set('--ct', cTop);
+
+    // mountain: same peak-under-the-feet maths as desktop, scaled to the crow
+    const k = cw / 351;
+    const px = cLeft + 0.494 * cw, py = cTop + 0.9215 * ch;
+    const mw = Math.max(M.BASE_W * k, (px + 20) / M.peakX, (vw - px + 20) / (1 - M.peakX)), mh = mw * M.h / M.w;
+    const mTop = py - M.peakY * mh;
+    mtn.style.width = mw + 'px'; mtn.style.left = (px - M.peakX * mw) + 'px'; mtn.style.top = mTop + 'px';
+
+    // headline over the top of the sun: ONE BOLD crosses its top edge, MANY FORMS above, IDEA under on the right
+    const z = "'Zurimono', 'Archivo', sans-serif";
+    const fsB = Math.min(vw * 0.9 / (measure(`400 100px ${z}`, 'ONE BOLD') / 100), 90);
+    const fsM = Math.min(vw * 0.6 / (measure("700 100px 'Archivo', sans-serif", 'MANY FORMS.') / 100), 48);
+    const fsI = Math.min(vw * 0.34 / (measure(`400 100px ${z}`, 'IDEA.') / 100), 44);
+    const sunTop = S.y - d / 2;
+    const hb = sunTop - fsB * 0.6, hm = hb - fsM * 1.08, hi = hb + fsB * 0.98;
+    const boldW = measure(`400 ${fsB}px ${z}`, 'ONE BOLD');
+    set('--fsb', fsB); set('--fsm', fsM); set('--fsi', fsI); set('--hb', hb); set('--hm', hm); set('--hi', hi);
+    set('--ir', Math.max(14, (vw - boldW) / 2));
+
+    // at the bottom of the FIRST screen, over the mountain fading to black: the two buttons, then the copy.
+    // Show more opens downwards (below the fold) and the Showreel moves down to make room.
+    // bottom of the first screen: the copy, then right under it the two buttons.
+    // The copy is anchored to its bottom edge, so Show more opens upwards (on a black panel).
+    const copy = hero.querySelector('.copy');
+    const copyBase = copy.offsetHeight - copy.querySelector('.copy__more').offsetHeight;   // two lines + Show more
+    const btnTop = vh - 22 - 48;
+    const copyTop = btnTop - 14 - copyBase;                    // where the closed copy starts
+    mstage.style.height = vh + 'px';
+    set('--bt', btnTop); set('--copyb', vh - btnTop + 14);
+    const reelTop = vh + 40;
+    const ur = (vw - 24) / 1087;                                  // the frame is 1087 design px wide
+    reelStage.style.transform = `translate(${12 - 157 * ur}px,${reelTop - 1243 * ur}px) scale(${ur})`;
+    L.reelU = ur;
+
+    hero.style.height = (reelTop + 613 * ur + 44) + 'px';
+    bg.style.height = (mTop + mh * 0.62) + 'px';
+    // the mountain fades out behind the copy and is black behind the buttons, so everything reads
+    const fadeEnd = btnTop, fadeTop = Math.min(Math.max(py + 20, mTop + 0.32 * mh), copyTop - 30);
+    fade.style.top = fadeTop + 'px';
+    fade.style.height = (fadeEnd - fadeTop) + 'px';
+    fade.style.boxShadow = `0 ${hero.offsetHeight}px 0 ${hero.offsetHeight}px #000`;
+    hero.style.setProperty('--cx', S.x + 'px');
+    hero.style.setProperty('--cy', S.y + 'px');
+  }
+
   function layout() {
     const vw = document.documentElement.clientWidth, vh = innerHeight;
+    if (isPhone()) { layoutPhone(vw, vh); return; }
+    hero.classList.remove('m');
+    mstage.style.height = '';
     const u = Math.min(vw / DW, vh / VIEW_H);
     const left = (vw - DW * u) / 2;
     L = { u, left, vw, vh };
@@ -847,17 +1047,20 @@ window.Hero = (() => {
     // so the record simply turns into the sun (same maths as the opening canvas)
     const d = Math.max(170, Math.min(Math.min(innerWidth, innerHeight) * 0.36, 400));
     const sc = { x: (innerWidth / 2 - left) / u, y: (innerHeight / 2 - top) / u, d: d / u };
-    sun.style.left = (sc.x - sc.d / 2) + 'px';
-    sun.style.top = (sc.y - sc.d / 2) + 'px';
-    sun.style.width = sun.style.height = sc.d + 'px';
     L.sun = sc;
+    placeSun(sc);                                   // the sun stays exactly where the record spun
     hero.style.setProperty('--cx', target().cx + 'px');
     hero.style.setProperty('--cy', target().cy + 'px');
   }
 
   // where the record lands = the yellow sun
+  function placeSun(s) {                       // s is in design px; the sun sits outside the stage, in screen px
+    sun.style.left = (L.left + (s.x - s.d / 2) * L.u) + 'px';
+    sun.style.top = (L.top + (s.y - s.d / 2) * L.u) + 'px';
+    sun.style.width = sun.style.height = (s.d * L.u) + 'px';
+  }
   function target() {
-    const s = L.sun || { x: 700, y: 444, d: 256 };
+    const s = L.sun || SUN_HOME;
     return { cx: L.left + s.x * L.u, cy: L.top + s.y * L.u, d: s.d * L.u };
   }
 
@@ -1334,175 +1537,6 @@ window.Hero = (() => {
     });
   }
 
-  /* ================= SOUND (Web Audio, synthesized) ================= */
-  const AC = window.AudioContext || window.webkitAudioContext;
-  const audio = { ctx: null, master: null, noise: null, muted: false, scheduled: [] };
-
-  function audioInit() {
-    if (audio.ctx || !AC) return;
-    const c = audio.ctx = new AC();
-    audio.master = c.createGain();
-    audio.master.gain.value = 0.8;
-    // gentle limiter so the hits don't clip
-    const comp = c.createDynamicsCompressor();
-    comp.threshold.value = -14; comp.ratio.value = 6;
-    audio.master.connect(comp).connect(c.destination);
-    // 2s of white noise, reused by every noisy sound
-    const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
-    const d = b.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    audio.noise = b;
-  }
-  function track(n) { audio.scheduled.push(n); return n; }
-  function stopAllSounds() {
-    audio.scheduled.forEach(n => { try { n.stop(); } catch (e) {} });
-    audio.scheduled = [];
-  }
-  function panNode(pan) {
-    const c = audio.ctx;
-    const p = c.createStereoPanner ? c.createStereoPanner() : c.createGain();
-    if (p.pan) p.pan.value = clamp(pan, -1, 1);
-    p.connect(audio.master);
-    return p;
-  }
-  function noiseSrc(at, dur) {
-    const s = track(audio.ctx.createBufferSource());
-    s.buffer = audio.noise; s.loop = true;
-    s.start(at, Math.random() * 1.5); s.stop(at + dur + 0.05);
-    return s;
-  }
-
-  // Crow caw: raspy buzzy source -> beak/throat formants, pitch falls.
-  function caw(at, pitch, pan, vol = 0.5, len = 0.32) {
-    const c = audio.ctx, out = panNode(pan);
-    const env = c.createGain();
-    env.gain.setValueAtTime(0, at);
-    env.gain.linearRampToValueAtTime(vol, at + 0.025);
-    env.gain.setValueAtTime(vol, at + len * 0.45);
-    env.gain.exponentialRampToValueAtTime(0.001, at + len);
-    // formants
-    const mix = c.createGain();
-    [[1150, 5, 1], [2300, 6, 0.7], [3400, 8, 0.35]].forEach(([f, q, g]) => {
-      const bp = c.createBiquadFilter(); bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(f * 1.08, at);
-      bp.frequency.linearRampToValueAtTime(f * 0.9, at + len);
-      bp.Q.value = q;
-      const gg = c.createGain(); gg.gain.value = g;
-      mix.connect(bp).connect(gg).connect(env);
-    });
-    env.connect(out);
-    // rasp: distortion
-    const shaper = c.createWaveShaper();
-    const curve = new Float32Array(1024);
-    for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; curve[i] = Math.tanh(x * 4); }
-    shaper.curve = curve;
-    shaper.connect(mix);
-    // two detuned saws with a falling pitch
-    [1, 1.013].forEach(det => {
-      const o = track(c.createOscillator()); o.type = 'sawtooth';
-      o.frequency.setValueAtTime(pitch * 1.15 * det, at);
-      o.frequency.linearRampToValueAtTime(pitch * det, at + 0.06);
-      o.frequency.exponentialRampToValueAtTime(pitch * 0.78 * det, at + len);
-      // roughness: fast amplitude flutter
-      const am = c.createGain(); am.gain.value = 0.6;
-      const lfo = track(c.createOscillator()); lfo.frequency.value = 58 + Math.random() * 12;
-      const lg = c.createGain(); lg.gain.value = 0.4;
-      lfo.connect(lg).connect(am.gain);
-      o.connect(am).connect(shaper);
-      o.start(at); o.stop(at + len + 0.05);
-      lfo.start(at); lfo.stop(at + len + 0.05);
-    });
-    // breathy noise layer
-    const n = noiseSrc(at, len), ng = c.createGain(); ng.gain.value = 0.12;
-    n.connect(ng).connect(mix);
-  }
-
-  // One wing downstroke: soft filtered-noise whoosh.
-  function flap(at, pan, vol = 0.35) {
-    const c = audio.ctx, out = panNode(pan);
-    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.9;
-    bp.frequency.setValueAtTime(350, at);
-    bp.frequency.linearRampToValueAtTime(900, at + 0.08);
-    bp.frequency.linearRampToValueAtTime(400, at + 0.2);
-    const g = c.createGain();
-    g.gain.setValueAtTime(0, at);
-    g.gain.linearRampToValueAtTime(vol, at + 0.06);
-    g.gain.exponentialRampToValueAtTime(0.001, at + 0.22);
-    noiseSrc(at, 0.25).connect(bp).connect(g).connect(out);
-  }
-
-  // Wing hits the record: thump + vinyl scratch as it spins up.
-  function hit(at, pan) {
-    const c = audio.ctx, out = panNode(pan * 0.4);
-    const o = track(c.createOscillator()); o.type = 'sine';
-    o.frequency.setValueAtTime(140, at);
-    o.frequency.exponentialRampToValueAtTime(45, at + 0.18);
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.9, at);
-    g.gain.exponentialRampToValueAtTime(0.001, at + 0.25);
-    o.connect(g).connect(out); o.start(at); o.stop(at + 0.3);
-    // feather slap
-    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1800;
-    const sg = c.createGain();
-    sg.gain.setValueAtTime(0.5, at);
-    sg.gain.exponentialRampToValueAtTime(0.001, at + 0.09);
-    noiseSrc(at, 0.1).connect(hp).connect(sg).connect(out);
-    // scratch: resonant sweep up then down
-    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 7;
-    bp.frequency.setValueAtTime(500, at + 0.02);
-    bp.frequency.exponentialRampToValueAtTime(3200, at + 0.12);
-    bp.frequency.exponentialRampToValueAtTime(700, at + 0.45);
-    const scg = c.createGain();
-    scg.gain.setValueAtTime(0, at);
-    scg.gain.linearRampToValueAtTime(0.6, at + 0.04);
-    scg.gain.exponentialRampToValueAtTime(0.001, at + 0.5);
-    noiseSrc(at, 0.55).connect(bp).connect(scg).connect(out);
-  }
-
-  // Sound timeline, in opening seconds. Pan follows each crow's flight.
-  const SOUND_EVENTS = (() => {
-    const ev = [];
-    CFG.hits.forEach((h, i) => {
-      const dir = i === 0 ? 1 : -1;               // crow A flies left→right, B right→left
-      const panAt = d => clamp(dir * d * 1.6, -1, 1);
-      // caws: crow A "caw-caw" on approach, crow B one long caw
-      if (i === 0) {
-        ev.push({ t: h - 0.75, fn: at => caw(at, 520, panAt(-0.75), 0.45) });
-        ev.push({ t: h - 0.38, fn: at => caw(at, 480, panAt(-0.38), 0.5, 0.36) });
-      } else {
-        ev.push({ t: h - 0.6, fn: at => caw(at, 430, panAt(-0.6), 0.55, 0.45) });
-        ev.push({ t: h + 0.35, fn: at => caw(at, 470, panAt(0.35), 0.3, 0.28) });
-      }
-      // wing beats while passing
-      for (let d = -0.7; d <= 0.5; d += 0.175) ev.push({ t: h + d, fn: at => flap(at, panAt(d), 0.18 + 0.2 * Math.exp(-d * d / 0.08)) });
-      ev.push({ t: h, fn: at => hit(at, panAt(0)) });
-    });
-    // transition: record glides away, hero opens with a rising whoosh
-    ev.push({ t: TL.move, fn: at => swoosh(at, 0.9, 0.25, 300, 1400) });
-    ev.push({ t: TL.reveal - 0.1, fn: at => swoosh(at, 1.2, 0.45, 200, 2600) });
-    return ev;
-  })();
-
-  function swoosh(at, dur, vol, f0, f1) {
-    const c = audio.ctx, out = panNode(0);
-    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
-    bp.frequency.setValueAtTime(f0, at);
-    bp.frequency.exponentialRampToValueAtTime(f1, at + dur * 0.7);
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.0001, at);
-    g.gain.exponentialRampToValueAtTime(vol, at + dur * 0.6);
-    g.gain.exponentialRampToValueAtTime(0.001, at + dur);
-    noiseSrc(at, dur).connect(bp).connect(g).connect(out);
-  }
-
-  // Schedule every sound still ahead of opening-time `fromT`.
-  function scheduleSound(fromT) {
-    stopAllSounds();
-    if (!audio.ctx || audio.muted || audio.ctx.state !== 'running') return;
-    const now = audio.ctx.currentTime + 0.03;
-    SOUND_EVENTS.forEach(e => { if (e.t >= fromT) e.fn(now + (e.t - fromT)); });
-  }
-
   /* ================= LOOP ================= */
   let t0 = 0, raf = 0, doneFired = false, revealed = false;
   const END = TL.reveal + 1.4;      // canvas is removed after this
@@ -1569,7 +1603,6 @@ window.Hero = (() => {
     if (t >= TL.reveal && !revealed) {
       revealed = true;
       Hero.reveal(TL.open);
-      soundBtn.classList.add('gone');
       dispatchEvent(new CustomEvent('opening:done'));
     }
     if (t >= END && FREEZE === null) {
@@ -1584,7 +1617,7 @@ window.Hero = (() => {
   function start() {
     cancelAnimationFrame(raf);
     t0 = 0; revealed = false;
-    if (reduceMotion || SKIP) { Hero.showNow(); canvas.style.display = 'none'; soundBtn.classList.add('gone'); return; }
+    if (reduceMotion || SKIP) { Hero.showNow(); canvas.style.display = 'none'; return; }
     // the full opening always ends on the hero: no jumping to an old #section, and the browser
     // must not restore the scroll position from before the refresh once the page unlocks
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -1592,43 +1625,13 @@ window.Hero = (() => {
     scrollTo(0, 0);
     Hero.reset();
     canvas.style.display = 'block';
-    soundBtn.classList.remove('gone');
     raf = requestAnimationFrame(now => {
       t0 = now;
-      if (FREEZE === null && !reduceMotion) scheduleSound(0);
       frame(now);
     });
   }
   replayBtn.addEventListener('click', start);
 
-  // Browsers block sound until the visitor interacts. Try anyway; if blocked,
-  // the first click / key turns sound on and joins the opening where it is.
-  const soundBtn = document.getElementById('sound');
-  function setSoundUI() {
-    const on = audio.ctx && audio.ctx.state === 'running' && !audio.muted;
-    soundBtn.textContent = on ? 'Sound on' : 'Sound off';
-    soundBtn.classList.toggle('on', !!on);
-  }
-  function enableSound() {
-    audioInit();
-    if (!audio.ctx) return;
-    audio.muted = false;
-    audio.ctx.resume().then(() => { setSoundUI(); scheduleSound(currentT()); });
-  }
-  soundBtn.addEventListener('click', e => {
-    e.stopPropagation();
-    if (audio.ctx && audio.ctx.state === 'running' && !audio.muted) {
-      audio.muted = true; stopAllSounds(); setSoundUI();
-    } else enableSound();
-  });
-  const unlock = () => {
-    removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock);
-    if (!audio.muted && (!audio.ctx || audio.ctx.state !== 'running')) enableSound();
-  };
-  addEventListener('pointerdown', unlock);
-  addEventListener('keydown', unlock);
-  audioInit();
-  if (audio.ctx) audio.ctx.resume().catch(() => {}).finally(setSoundUI);
   addEventListener('keydown', e => { if (e.key === 'r' || e.key === 'R') start(); });
 
   Promise.all([
@@ -1643,8 +1646,8 @@ window.Hero = (() => {
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-<script src="js/sections.js?v=11" defer></script>
-<script src="js/crows.js?v=10" defer></script>
+<script src="js/sections.js?v=18" defer></script>
+<script src="js/crows.js?v=12" defer></script>
 <script src="js/contact.js?v=1" defer></script>
 </body>
 </html>

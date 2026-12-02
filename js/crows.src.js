@@ -26,22 +26,23 @@
   // orange over the black — and a crow crossing the line between two backgrounds splits colour
   // right at the edge. (BLACK is kept only so the FLOCK list below reads the same.)
   const ORANGE = "#FF5400", BLACK = ORANGE;
+  const PHONE = matchMedia("(max-width: 600px)").matches;   // the hero has its own two crows on phones
   const FLOCK = [
     // over the orange sky of the first screen, out of the way of the headline
-    { shape: "up",   color: BLACK,  size: 9,   trigger: "#hero",            start: "top top",    end: () => "+=" + innerHeight * 0.9, from: [-8, 108],   length: 1.05, flap: 0.46 },
+    { shape: "up",   color: BLACK,  size: 9,   desktop: true, trigger: "#hero",            start: "top top",    end: () => "+=" + innerHeight * 0.9, from: [-8, 108],   length: 1.05, flap: 0.46 },
     // dives past the Showreel frame
     { shape: "down", color: ORANGE, size: 8,   trigger: "#showreel .frame", start: "top bottom", end: "bottom top", from: [88, -12],  length: 1.25, flap: 0.52 },
     // between the two projects
-    { shape: "up",   color: ORANGE, size: 6.5, trigger: ".project + .project", start: "top bottom", end: "top top", from: [10, 115], length: 1.2, flap: 0.42 },
+    { shape: "up",   color: ORANGE, size: 6.5, desktop: true, trigger: ".project + .project", start: "top bottom", end: "top top", from: [10, 115], length: 1.2, flap: 0.42 },
     // a small flock over Master visuals
-    { shape: "up",   color: ORANGE, size: 4.2, trigger: "#visuals", start: "top bottom", end: "bottom top", from: [-4, 96],  length: 1.35, flap: 0.36 },
-    { shape: "up",   color: ORANGE, size: 3.4, trigger: "#visuals", start: "top bottom", end: "bottom top", from: [6, 108],  length: 1.3,  flap: 0.33 },
-    { shape: "up",   color: ORANGE, size: 3.8, trigger: "#visuals", start: "top bottom", end: "bottom top", from: [-12, 110], length: 1.4, flap: 0.39 },
+    { shape: "up",   color: ORANGE, size: 4.2, desktop: true, trigger: "#visuals", start: "top bottom", end: "bottom top", from: [-4, 96],  length: 1.35, flap: 0.36 },
+    { shape: "up",   color: ORANGE, size: 3.4, desktop: true, trigger: "#visuals", start: "top bottom", end: "bottom top", from: [6, 108],  length: 1.3,  flap: 0.33 },
+    { shape: "up",   color: ORANGE, size: 3.8, desktop: true, trigger: "#visuals", start: "top bottom", end: "bottom top", from: [-12, 110], length: 1.4, flap: 0.39 },
     // across the phones
-    { shape: "down", color: ORANGE, size: 7,   trigger: "#social", start: "top bottom", end: "bottom top", from: [72, -18], length: 1.3, flap: 0.5 },
+    { shape: "down", color: ORANGE, size: 7,   desktop: true, trigger: "#social", start: "top bottom", end: "bottom top", from: [72, -18], length: 1.3, flap: 0.5 },
     // black crow over the orange contact block
     { shape: "up",   color: BLACK,  size: 8,   trigger: "#contact", start: "top bottom", end: "bottom bottom", from: [8, 112], length: 1.0, flap: 0.44 },
-  ];
+  ].filter((c) => !(c.desktop && PHONE));   // phones get a lighter flock (desktop: true = big screens only)
 
   // build the layer
   const layer = document.createElement("div");

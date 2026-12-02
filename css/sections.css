@@ -480,23 +480,27 @@ html.scroll .ext { visibility: visible; }
 }
 
 /* phones: one brand at a time in a row you swipe sideways; the neighbours peek in at the edges */
-@media (max-width: 600px) {
-  .sm { --phone-w: 66vw; }
+@media (max-width: 1100px) {
+  .sm { --phone-w: min(72vw, 340px); }
   .sm__stage {
     position: relative;               /* phones measure their position from the row itself */
     justify-content: flex-start;
-    gap: 16px;
+    align-items: flex-start;
+    gap: 0;                           /* the side phones are scaled down, so they already leave a gap */
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     overscroll-behavior-x: contain;
-    padding-inline: calc(50vw - var(--phone-w) / 2);   /* lets the first and last phone sit centred */
+    padding-inline: calc(50vw - var(--phone-w) / 2 + 2vw);   /* lets the first and last phone sit centred (+2vw undoes their negative margin) */
     padding-bottom: 8px;
     scrollbar-width: none;
   }
   .sm__stage::-webkit-scrollbar { display: none; }
-  .phone { scroll-snap-align: center; }
+  .phone { scroll-snap-align: center; margin-inline: -2vw; }
   .phone--left,
   .phone--right { margin-top: 0; }
+  /* the phone in the middle of the row is full size; the ones peeking in at the sides sit smaller and dimmer */
+  .phone { transition: transform .45s cubic-bezier(.2, .7, .2, 1), opacity .45s; transform-origin: 50% 40%; }
+  .phone:not(.is-active) { transform: scale(.8); opacity: .5; }
 }
 
 /* ---------- DESIGN VIEWER (full-screen) ---------- */
@@ -928,7 +932,44 @@ html:not(.scroll) .sky { display: none; }            /* not during the opening *
   100% { transform: translate(-46vh, 116vh); }
 }
 @media (prefers-reduced-motion: reduce) { .cfly { display: none; } }
+@media (max-width: 600px) { .cfly__crow--b { display: none; } }   /* phones: just the one crow over Contact */
 
 /* crows always contrast with what's behind them: orange + difference = black on orange, orange on black */
 .sky { mix-blend-mode: difference; }
 .sky__crow { color: #FF5400 !important; }
+
+/* ---------- BRANDING (under Social media) ---------- */
+.br { padding-block: var(--section-y); }
+.br__head { text-align: center; margin-bottom: clamp(40px, 6vw, 80px); }
+.br__title { font-family: var(--font-display); font-weight: 900; font-stretch: 62%; font-size: clamp(40px, 5.5vw, 76px); line-height: 1; color: var(--orange); text-transform: uppercase; }
+.br__lede { margin-top: 12px; color: var(--text-muted); }
+/* a 3-column bento: wide · narrow / narrow · wide */
+.br__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2vw, 28px); }
+.bc { grid-column: span 1; }
+.bc--wide { grid-column: span 2; }
+.bc__link { display: block; }
+.bc__media { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--radius); background: #0b0b0b; }
+.bc--wide .bc__media { aspect-ratio: auto; height: 100%; min-height: 100%; }
+.bc { display: flex; flex-direction: column; }
+.bc__link { display: flex; flex-direction: column; height: 100%; }
+.bc__link .bc__media { flex: 1; min-height: clamp(220px, 24vw, 380px); }
+.bc__ph { position: absolute; inset: 0; display: grid; place-items: center;
+  background: radial-gradient(70% 90% at 25% 20%, rgba(255, 84, 0, .22), transparent 70%), radial-gradient(60% 80% at 85% 90%, rgba(255, 198, 0, .12), transparent 70%), #080808;
+  font-family: var(--font-display); font-weight: 900; font-stretch: 62%; font-size: clamp(28px, 4vw, 60px); color: rgba(246, 240, 228, .16); text-transform: uppercase; }
+.bc__media img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; transition: opacity .6s ease, scale .9s var(--ease-out); }
+.bc__detail { opacity: 0; }
+@media (hover: hover) {
+  .bc__link:hover .bc__cover { scale: 1.04; }
+  .bc__link:hover .bc__detail { opacity: 1; }
+  .bc__link:hover .bc__name { color: var(--orange); }
+}
+.bc__info { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 16px; margin-top: 14px; }
+.bc__name { font-size: clamp(16px, 1.4vw, 19px); font-weight: 800; text-transform: uppercase; transition: color var(--dur-fast) ease; }
+.bc__type { grid-column: 1; color: var(--text-muted); font-size: 14px; }
+.bc__palette { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 6px; }
+.bc__palette i { width: 16px; height: 16px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+@media (max-width: 760px) {
+  .br__grid { grid-template-columns: minmax(0, 1fr); }
+  .bc, .bc--wide { grid-column: auto; }
+  .bc__link .bc__media, .bc--wide .bc__media { min-height: 0; height: auto; aspect-ratio: 4 / 3; flex: none; }
+}

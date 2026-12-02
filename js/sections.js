@@ -63,12 +63,40 @@
   /* ---------- social grids on phones: open the swipe row on the middle brand ---------- */
   const smStage = $(".sm__stage");
   const smCentre = $(".phone--center");
-  if (smStage && smCentre && window.matchMedia("(max-width: 600px)").matches) {
+  if (smStage && smCentre && window.matchMedia("(max-width: 1100px)").matches) {
     const centreIt = () => {
       smStage.scrollLeft = smCentre.offsetLeft - (smStage.clientWidth - smCentre.offsetWidth) / 2;
     };
     centreIt();
     window.addEventListener("load", centreIt, { once: true });
+    // whichever phone is nearest the middle of the row is the big one
+    const smPhones = $$(".phone", smStage);
+    const pickActive = () => {
+      const mid = smStage.scrollLeft + smStage.clientWidth / 2;
+      let best = smCentre, d = Infinity;
+      smPhones.forEach((p) => { const pd = Math.abs(p.offsetLeft + p.offsetWidth / 2 - mid); if (pd < d) { d = pd; best = p; } });
+      smPhones.forEach((p) => p.classList.toggle("is-active", p === best));
+    };
+    smCentre.classList.add("is-active");
+    smStage.addEventListener("scroll", pickActive, { passive: true });
+
+    // endless loop: once the row settles on the first or last phone, the phone from the far end
+    // moves over to that side (and the scroll shifts by the same amount), so there is always one more to swipe to
+    const rebalance = () => {
+      pickActive();
+      const ps = $$(".phone", smStage);
+      const active = ps.find((p) => p.classList.contains("is-active"));
+      const i = ps.indexOf(active);
+      if (i !== 0 && i !== ps.length - 1) return;
+      if (i === 0) smStage.insertBefore(ps[ps.length - 1], ps[0]);
+      else smStage.appendChild(ps[0]);
+      // put the same phone back in the middle (set outright: the browser may already have re-snapped to it)
+      smStage.scrollLeft = active.offsetLeft - (smStage.clientWidth - active.offsetWidth) / 2;
+    };
+    let settle = 0;
+    // scrollend where the browser has it; a short pause after the last scroll as a fallback (running twice is harmless)
+    smStage.addEventListener("scrollend", rebalance);
+    smStage.addEventListener("scroll", () => { clearTimeout(settle); settle = setTimeout(rebalance, 180); }, { passive: true });
   }
 
   /* ---------- DESIGN VIEWER: click any grid design to see it full-size ----------
@@ -300,7 +328,7 @@
           { y: () => (centre ? -dist() : 0), ease: "none", scrollTrigger: { ...st, scrub: 0.6 } });
 
         // phones drift at different speeds for depth (desktop only — on phones they sit in a swipe row)
-        if (window.matchMedia("(max-width: 600px)").matches) return;
+        if (window.matchMedia("(max-width: 1100px)").matches) return;
         gsap.fromTo(phone,
           { y: centre ? 60 : 140 },
           { y: centre ? -40 : -20, ease: "none", scrollTrigger: { ...st, scrub: true } });
@@ -317,10 +345,10 @@
         const activeFrame = $(".mv__frame", activeItem);
         const activeImg = $("img", activeItem);
 
-        mvIntro.fromTo(activeFrame,
-          { clipPath: "inset(14% 32% 14% 32% round 8px)" },
-          { clipPath: "inset(0% 0% 0% 0% round 2px)", duration: 1.5, ease: "expo.inOut", clearProps: "clipPath" }, 0);
-        if (activeImg) mvIntro.from(activeImg, { scale: 1.35, duration: 2, ease: "power3.out" }, 0);
+        // one continuous move: the card rises, fades and grows to full size together (no pause small in the centre).
+        // (on the link, not the frame: the frame has a CSS transform transition for hover that would fight GSAP)
+        mvIntro.from($(".mv__link", activeItem), { y: 50, scale: 0.9, autoAlpha: 0, duration: 1.2, ease: "power3.out", clearProps: "transform,opacity,visibility" }, 0);
+        if (activeImg) mvIntro.from(activeImg, { scale: 1.15, duration: 1.6, ease: "power3.out" }, 0);
 
         $$(".mv__item.is-side").forEach((it) => {
           const dir = parseFloat(gsap.getProperty(it, "x")) < 0 ? -1 : 1;
@@ -336,7 +364,7 @@
       if (sm) {
         const phones = $$(".phone", sm);
         const centrePhone = $(".phone--center", sm);
-        const isWide = window.matchMedia("(min-width: 601px)").matches;
+        const isWide = window.matchMedia("(min-width: 1101px)").matches;
         const centreX = (el) => el.offsetLeft + el.offsetWidth / 2;
 
         const intro = gsap.timeline({
@@ -643,3 +671,6 @@
 })();
 
 /* the CONTACT details now live in js/contact.js (shared with the case study pages) */
+
+/* branding cards: case-study pages don't exist yet, so "#" does nothing (instead of jumping to the top) */
+document.querySelectorAll('.bc__link[href="#"]').forEach(a => a.addEventListener("click", e => e.preventDefault()));
